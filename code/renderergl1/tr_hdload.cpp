@@ -280,7 +280,7 @@ void R_HD_Apply(image_t *image, const byte *pic, int w, int h, int wrapX, int wr
         lh = std::max(1, lh / 2);
     }
     if (textureFilterAnisotropic) {
-        qglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY_EXT, (GLint)Com_Clamp(1, maxAnisotropy, r_ext_max_anisotropy->integer));
+        qglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY_EXT, (GLint)Com_Clamp(1, maxAnisotropy, R_HD_Anisotropy(r_ext_max_anisotropy->integer)));
     }
     qglTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, gl_filter_min);
     qglTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, gl_filter_max);

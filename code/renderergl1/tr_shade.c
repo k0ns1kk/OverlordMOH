@@ -197,6 +197,16 @@ static void R_DrawElements( int numIndexes, const glIndex_t *indexes ) {
 }
 
 
+// Adds the relief of the 4K textures, if the surface has it
+static void R_DrawSurface( const shaderStage_t *stage, qboolean twoTextures ) {
+	const qboolean detailed = RB_HD_Begin( stage, twoTextures );
+
+	R_DrawElements( tess.numIndexes, tess.indexes );
+	if ( detailed ) {
+		RB_HD_End();
+	}
+}
+
 /*
 =============================================================
 
@@ -470,7 +480,7 @@ static void DrawMultitextured( shaderCommands_t *input, int stage ) {
 		GL_Bind(tr.dlightImages[input->dlightMap - 1]);
 	}
 
-	R_DrawElements( input->numIndexes, input->indexes );
+	R_DrawSurface( pStage, qtrue );
 
 	qglDisable(GL_TEXTURE_2D);
 	//
@@ -1497,7 +1507,7 @@ static void RB_IterateStagesGeneric( shaderCommands_t *input )
 			//
 			// draw
 			//
-			R_DrawElements(input->numIndexes, input->indexes);
+			R_DrawSurface(pStage, qfalse);
 		}
 		// allow skipping out to show just lightmaps during development
 		if (r_lightmap->integer && (pStage->bundle[0].isLightmap || pStage->bundle[1].isLightmap || pStage->bundle[0].vertexLightmap))
@@ -1690,7 +1700,7 @@ void RB_StageIteratorVertexLitTextureUnfogged( void )
 	//
 	R_BindAnimatedImage( &tess.xstages[0]->bundle[0] );
 	GL_State( tess.xstages[0]->stateBits );
-	R_DrawElements( input->numIndexes, input->indexes );
+	R_DrawSurface( tess.xstages[0], qfalse );
 
 	// 
 	// now do any dynamic lighting needed
@@ -1780,7 +1790,7 @@ void RB_StageIteratorLightmappedMultitextureUnfogged( void ) {
 		GLimp_LogComment( "glLockArraysEXT\n" );
 	}
 
-	R_DrawElements( input->numIndexes, input->indexes );
+	R_DrawSurface( tess.xstages[0], qtrue );
 
 	//
 	// disable texturing on TEXTURE1, then select TEXTURE0

@@ -1499,8 +1499,15 @@ extern cvar_t	*r_ext_texture_env_combine;
 extern cvar_t	*r_ext_aniso_filter;
 extern cvar_t	*r_ext_max_anisotropy;
 extern cvar_t	*r_hdTextures;
+extern cvar_t	*r_hdRelief;
 void R_HD_Apply(image_t *image, const byte *pic, int width, int height, int wrapX, int wrapY);
 void R_HD_Report(void);
+void R_HD_InitSurfaces(void);
+int R_HD_Samples(int chosen);
+int R_HD_Anisotropy(int chosen);
+void R_HD_ShutdownSurfaces(void);
+qboolean RB_HD_Begin(const shaderStage_t *stage, qboolean twoTextures);
+void RB_HD_End(void);
 #ifdef HD_MAKE_TABLE
 void R_HD_Table_f(void);
 #endif

@@ -81,6 +81,10 @@ QGL_ARB_vertex_array_object_PROCS;
 QGL_EXT_direct_state_access_PROCS;
 #undef GLE
 
+// tr_hdsurface.cpp
+extern int R_HD_Samples( int chosen );
+extern int R_HD_Anisotropy( int chosen );
+
 /*
 ===============
 GLimp_Shutdown
@@ -320,6 +324,10 @@ static qboolean GLimp_GetProcAddresses( qboolean fixedFunction ) {
 		if ( QGL_VERSION_ATLEAST( 1, 3 ) ) {
 			QGL_1_3_PROCS;
 		}
+		// For the relief of the 4K textures
+		if ( QGL_VERSION_ATLEAST( 2, 0 ) ) {
+			QGL_2_0_PROCS;
+		}
 	} else {
 		if ( QGL_VERSION_ATLEAST( 2, 0 ) ) {
 			QGL_1_1_PROCS;
@@ -534,7 +542,7 @@ static int GLimp_SetMode(int mode, qboolean fullscreen, qboolean noborder, qbool
 		depthBits = r_depthbits->value;
 
 	stencilBits = r_stencilbits->value;
-	samples = r_ext_multisample->value;
+	samples = R_HD_Samples( r_ext_multisample->value );
 
 	numContexts = 0;
 
@@ -1024,7 +1032,7 @@ static void GLimp_InitExtensions( qboolean fixedFunction )
 	textureFilterAnisotropic = qfalse;
 	if ( SDL_GL_ExtensionSupported( "GL_EXT_texture_filter_anisotropic" ) )
 	{
-		if ( r_ext_texture_filter_anisotropic->integer ) {
+		if ( R_HD_Anisotropy( r_ext_texture_filter_anisotropic->integer ) ) {
 			qglGetIntegerv( GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT, (GLint *)&maxAnisotropy );
 			if ( maxAnisotropy <= 0 ) {
 				ri.Printf( PRINT_ALL, "...GL_EXT_texture_filter_anisotropic not properly supported!\n" );

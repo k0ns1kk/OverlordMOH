@@ -263,6 +263,7 @@ cvar_t* r_showSkeleton;
 
 cvar_t* r_ext_multisample;
 cvar_t* r_hdTextures;
+cvar_t* r_hdRelief;
 cvar_t* r_noborder;
 cvar_t* r_ext_texture_filter_anisotropic;
 cvar_t* r_stereoEnabled;
@@ -1560,6 +1561,7 @@ void R_Register( void )
 	r_loadftx = ri.Cvar_Get("r_loadftx", "0", CVAR_LATCH);
 
 	r_hdTextures = ri.Cvar_Get("r_hdTextures", "0", CVAR_ARCHIVE | CVAR_LATCH);
+	r_hdRelief = ri.Cvar_Get("r_hdRelief", "1", CVAR_LATCH);
 #ifdef HD_MAKE_TABLE
 	ri.Cmd_AddCommand("hd_table", R_HD_Table_f);
 #endif
@@ -1702,6 +1704,7 @@ void R_Init( void ) {
 	R_InitNextFrame();
 
 	InitOpenGL();
+	R_HD_InitSurfaces();
 
 	R_InitExtensions();
 
@@ -1745,6 +1748,7 @@ void RE_Shutdown( qboolean destroyWindow ) {
 
 	if ( tr.registered ) {
 		R_IssuePendingRenderCommands();
+		R_HD_ShutdownSurfaces();
 		R_DeleteTextures();
 	}
 
