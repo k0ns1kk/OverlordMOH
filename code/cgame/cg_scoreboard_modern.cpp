@@ -79,7 +79,10 @@ extern const sbFont_t sbTitle = {"ovl-titulo", 14.5f, 19.0f};
 static const vec4_t sbWhite  = {0.94f, 0.94f, 0.91f, 1.0f};
 static const vec4_t sbCream  = {0.91f, 0.86f, 0.77f, 1.0f};
 static const vec4_t sbGray   = {0.72f, 0.70f, 0.66f, 1.0f};
-static const vec4_t sbDead   = {0.45f, 0.46f, 0.47f, 1.0f};
+static const vec4_t sbDead   = {0.56f, 0.47f, 0.45f, 1.0f};
+static const vec4_t sbSkull  = {0.93f, 0.24f, 0.19f, 1.0f};
+static const vec4_t sbShade  = {0.0f, 0.0f, 0.0f, 0.50f};
+static const vec4_t sbOwnDead = {0.62f, 0.55f, 0.50f, 0.60f};
 static const vec4_t sbLine   = {0.50f, 0.45f, 0.36f, 0.55f};
 static const vec4_t sbOpaque = {1.0f, 1.0f, 1.0f, 1.0f};
 static const vec4_t sbSepia  = {0.36f, 0.24f, 0.10f, 0.32f};
@@ -415,7 +418,7 @@ static float SB_TeamHeight(int team, float rowHeight)
     return SB_TEAM_HEADER + Q_max(players, 1) * rowHeight;
 }
 
-static void SB_DrawPing(const char *ping, float x, float y, float size)
+static void SB_DrawPing(const char *ping, float x, float y, float size, qboolean dead)
 {
     static const vec4_t good = {0.36f, 0.83f, 0.09f, 1.0f};
     static const vec4_t fair = {0.92f, 0.78f, 0.15f, 1.0f};
@@ -429,7 +432,7 @@ static void SB_DrawPing(const char *ping, float x, float y, float size)
     for (i = 0; i < 4; i++) {
         const float h = (5.0f + i * 4.0f) * size;
 
-        SB_Box(x + (i * 5.2f - 10.0f) * size, y + 8.5f * size - h, 4.0f * size, h, i < bars ? color : off);
+        SB_Box(x + (i * 5.2f - 10.0f) * size, y + 8.5f * size - h, 4.0f * size, h, i < bars ? (dead ? sbDead : color) : off);
     }
 }
 
@@ -440,17 +443,24 @@ static void SB_DrawRow(const sbRow_t *row, float x, float y, float h)
     const float    size   = h / SB_ROW_MAX;
     const float    pixels = 21.0f * size;
     const float    middle = y + h * 0.5f;
-    const vec4_t   faded  = {1.0f, 1.0f, 1.0f, row->dead ? 0.35f : 1.0f};
+
+    if (row->dead) {
+        SB_Box(x + 2.0f, y + 1.0f, SB_TEAM_WIDTH - 4.0f, h - 1.0f, sbShade);
+    }
 
     if (own) {
-        SB_Pic(SB_ART "propia", x, y, SB_TEAM_WIDTH, h, sbOpaque);
+        SB_Pic(SB_ART "propia", x, y, SB_TEAM_WIDTH, h, row->dead ? sbOwnDead : sbOpaque);
         SB_Icon(SB_ART "flecha", x + SB_COL_ARROW, middle, 25.0f * size, sbOpaque);
         if (row->dead) {
             color = sbGray;
         }
     }
 
-    SB_Icon(SB_ART "soldado", x + SB_COL_ICON, middle, 27.0f * size, faded);
+    if (row->dead) {
+        SB_Icon(SB_ART "craneo", x + SB_COL_ICON, middle, 25.0f * size, sbSkull);
+    } else {
+        SB_Icon(SB_ART "soldado", x + SB_COL_ICON, middle, 27.0f * size, sbOpaque);
+    }
     SB_TextFit(
         &sbText,
         cg.clientinfo[row->clientNum].name,
@@ -460,7 +470,7 @@ static void SB_DrawRow(const sbRow_t *row, float x, float y, float h)
         SB_COL_PING - SB_COL_NAME - 40.0f,
         color
     );
-    SB_DrawPing(row->ping, x + SB_COL_PING, middle, size);
+    SB_DrawPing(row->ping, x + SB_COL_PING, middle, size, row->dead);
     SB_Text(&sbText, row->time, x + SB_COL_TIME, middle, pixels, SB_CENTER, color);
     SB_Text(&sbText, va("%i", row->kills), x + SB_COL_KILLS, middle, pixels, SB_CENTER, color);
     SB_Text(&sbText, va("%i", row->total), x + SB_COL_TOTAL, middle, pixels, SB_CENTER, color);
