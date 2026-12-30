@@ -50,6 +50,10 @@ public:
     void ShowOriginal(void);
 };
 
+// Names to show. A map that is not of the game keeps the name of its file
+const char *UI_MapName(const char *file);
+const char *UI_ModeName(int gametype);
+
 void UI_CreateMainMenu(void);
 void UI_ShutdownMainMenu(void);
 // reset is false when a menu opened from it is closed

@@ -101,6 +101,23 @@ float Ovl_TextWidth(const char *text, float pixels, qboolean title)
     return font ? UI_FontStringWidth(font, text, -1) * pixels / (title ? 14.5f : 10.5f) : 0.0f;
 }
 
+void Ovl_TextFit(const char *text, float x, float y, float pixels, float room, const vec4_t color)
+{
+    char shown[128];
+    int  length;
+
+    Q_strncpyz(shown, text, sizeof(shown) - 3);
+    if (Ovl_TextWidth(shown, pixels) > room) {
+        for (length = strlen(shown); length > 1; length--) {
+            strcpy(shown + length - 1, "...");
+            if (Ovl_TextWidth(shown, pixels) <= room) {
+                break;
+            }
+        }
+    }
+    Ovl_Text(shown, x, y, pixels, 0.0f, color);
+}
+
 void Ovl_Pic(const char *name, float x, float y, float w, float h, const vec4_t color)
 {
     const float     scale  = Ovl_Scale();
@@ -147,5 +164,14 @@ void Ovl_TestEscape_f(void)
     if (Cvar_VariableIntegerValue("developer")) {
         CL_KeyEvent(K_ESCAPE, qtrue, cls.realtime);
         CL_KeyEvent(K_ESCAPE, qfalse, cls.realtime);
+    }
+}
+
+void Ovl_TestType_f(void)
+{
+    if (Cvar_VariableIntegerValue("developer")) {
+        for (const char *c = Cmd_Argv(1); *c; c++) {
+            CL_CharEvent(*c);
+        }
     }
 }

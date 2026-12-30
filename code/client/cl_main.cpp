@@ -22,6 +22,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 // cl_main.c  -- client main loop
 
 #include "client.h"
+#include "cl_serverlist.h"
 #include "../server/server.h"
 #include "cl_ui.h"
 #include "../qcommon/tiki.h"
@@ -2455,6 +2456,10 @@ void CL_ConnectionlessPacket( netadr_t from, msg_t *msg ) {
 
 	// server responding to an info broadcast
 	if ( !Q_stricmp(c, "infoResponse") ) {
+		msg_t peek = *msg;
+
+		// the browser keeps its own list
+		Servers_InfoPacket( from, MSG_ReadString( &peek ) );
 		CL_ServerInfoPacket( from, msg );
 		return;
 	}

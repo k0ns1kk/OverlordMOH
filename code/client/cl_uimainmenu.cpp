@@ -166,6 +166,30 @@ static const struct {
     {"Opciones avanzadas",     "Detalles del juego original",                         "pushmenu advancedoptions\n"               },
 };
 
+const char *UI_MapName(const char *file)
+{
+    const char *slash = strrchr(file, '/');
+
+    for (size_t i = 0; i < ARRAY_LEN(menuMaps); i++) {
+        for (size_t j = 0; j < ARRAY_LEN(menuMaps[i]) && menuMaps[i][j].name; j++) {
+            if (!Q_stricmp(menuMaps[i][j].file, file)) {
+                return menuMaps[i][j].name;
+            }
+        }
+    }
+    return slash ? slash + 1 : file;
+}
+
+const char *UI_ModeName(int gametype)
+{
+    for (size_t i = 0; i < ARRAY_LEN(menuModes); i++) {
+        if (menuModes[i].gametype == gametype) {
+            return menuModes[i].name;
+        }
+    }
+    return "";
+}
+
 static qboolean Menu_InGame(void)
 {
     return (qboolean)(clc.state > CA_PRIMED);
@@ -380,7 +404,7 @@ void UIMainPanel::Activate(int index)
         m_page = m_page == control.value ? PAGE_NONE : control.value;
         break;
     case MA_SERVERS:
-        Menu_Run("pushmenu joingame\n");
+        Menu_Run("servidores\n");
         break;
     case MA_TEAM:
         UI_ForceMenuOff(true);

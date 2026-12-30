@@ -36,6 +36,11 @@ void  Ovl_Text(const char *text, float x, float y, float pixels, float align, co
 void Ovl_TestMouse_f(void);
 // ovl_escape: presses the key, the same way
 void Ovl_TestEscape_f(void);
+// ovl_type text: writes it, in the same way
+void Ovl_TestType_f(void);
 void Ovl_TestMouse(void);
+
+// Cuts the text that does not fit
+void Ovl_TextFit(const char *text, float x, float y, float pixels, float room, const vec4_t color);
 
 float Ovl_TextWidth(const char *text, float pixels, qboolean title = qfalse);

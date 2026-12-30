@@ -32,6 +32,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "cl_uisettings.h"
 #include "cl_uimainmenu.h"
 #include "cl_uidraw.h"
+#include "cl_uiservers.h"
 #include "cl_uigamespy.h"
 
 #include <ctime>
@@ -5177,6 +5178,7 @@ void CL_ShutdownUI(void)
     Cmd_RemoveCommand("togglemenu");
     UI_ShutdownSettings();
     UI_ShutdownMainMenu();
+    UI_ShutdownServers();
     Cmd_RemoveCommand("loadmenu");
     Cmd_RemoveCommand("maplist");
     Cmd_RemoveCommand("dmmapselect");
@@ -5505,8 +5507,10 @@ void CL_InitializeUI(void)
 
     UI_CreateSettings();
     UI_CreateMainMenu();
+    UI_CreateServers();
     Cmd_AddCommand("ovl_mouse", Ovl_TestMouse_f);
     Cmd_AddCommand("ovl_escape", Ovl_TestEscape_f);
+    Cmd_AddCommand("ovl_type", Ovl_TestType_f);
     uWinMan.CreateMenus();
 
     // find the crosshair
