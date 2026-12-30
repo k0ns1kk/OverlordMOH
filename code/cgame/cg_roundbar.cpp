@@ -214,6 +214,9 @@ static int RB_FindSubject(const char *text, qboolean alivePlayers)
 static void RB_PlayerMoved(int clientNum, int team)
 {
     rb.eventTime = cg.time;
+    if (clientNum != -1) {
+        KF_ResetStreak(clientNum);
+    }
     if (clientNum != -1 && rb.team[clientNum] != team) {
         rb.team[clientNum] = team;
         // Who arrives late waits for the next round
@@ -507,5 +510,6 @@ void CG_DrawTopLayer(void)
     CG_DrawRoundBar();
     CG_DrawTopBar();
     CG_DrawSpectatorHud();
+    CG_DrawKillFeed();
     CG_DrawModernScoreboard();
 }

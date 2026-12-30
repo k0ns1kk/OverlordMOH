@@ -621,7 +621,6 @@ void CG_DrawSpectatorHud(void)
     if (CG_RoundBarEnabled()) {
         SP_DrawBar(screenWidth * 0.5f);
     }
-    KF_Draw(screenWidth - 18.0f, SP_BAR_BOTTOM + 14.0f, SP_Followed());
     SP_DrawCard(screenWidth * 0.5f);
     cgi.R_SetColor(NULL);
 }

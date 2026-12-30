@@ -950,6 +950,8 @@ qboolean CG_LightStyleColor(int style, int realtime, vec4_t color, qboolean clam
     qboolean CG_SpectatorHudShown(void); // active and not covered by the scoreboard
     float    CG_SpectatorBarBottom(void);
     void     CG_ResetKillFeed(void);
+    void     CG_DrawKillFeed(void);
+    qboolean CG_KillFeedEnabled(void);
 
     //
     // cg_spectator_eyes.cpp

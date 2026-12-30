@@ -524,8 +524,10 @@ functions exported to the main executable
         void (*CG_DrawTopLayer)(void);
         //  Pixels taken by the bar at the top of the screen
         int (*CG_TopLayerBottom)(void);
-        //  The spectator view replaces the health, the ammunition and the kills of the HUD
+        //  The spectator view replaces the health and the ammunition of the HUD
         qboolean (*CG_ReplacesHud)(void);
+        //  The kills have their own place, their sentences are not needed
+        qboolean (*CG_ShowsKills)(void);
 
     } clientGameExport_t;
 

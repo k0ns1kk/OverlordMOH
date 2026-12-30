@@ -46,9 +46,9 @@ void RB_ScoresReceived(const int teamScore[2], const int team[MAX_CLIENTS], cons
 // Players of a free for all, in the order of the server
 void TB_ScoresReceived(const int *clients, const int *kills, int count);
 
-// Kills of the spectator view
+// Kills at the top right
 void KF_Add(int victim, int attacker, const char *text);
-void KF_Draw(float right, float top, int followed);
+void KF_ResetStreak(int client);
 
 // Scores that the bar at the top has. side is 0 for the Allies
 int RB_TeamScore(int side); // -1 if it is not known yet

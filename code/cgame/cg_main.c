@@ -838,6 +838,7 @@ clientGameExport_t *GetCGameAPI(void)
     cge.CG_DrawTopLayer             = CG_DrawTopLayer;
     cge.CG_TopLayerBottom           = CG_RoundBarBottom;
     cge.CG_ReplacesHud              = CG_SpectatorHudShown;
+    cge.CG_ShowsKills               = CG_KillFeedEnabled;
     cge.CG_ProcessInitCommands      = CG_ProcessInitCommands;
     cge.CG_EndTiki                  = CG_EndTiki;
     cge.CG_GetParent                = CG_GetParent;

@@ -1385,7 +1385,7 @@ void UI_PrintConsole(const char *msg)
             }
             */
 
-            if (bDeathMessage && UI_CgameReplacesHud()) {
+            if (*msg == MESSAGE_CHAT_RED && cge && clc.state == CA_ACTIVE && cge->CG_ShowsKills()) {
                 bPrintedDMBox = qtrue;
             } else if (bDMMessage || bDeathMessage) {
                 dmbox->Print(msg);

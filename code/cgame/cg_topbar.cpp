@@ -191,6 +191,7 @@ void CG_TopBarDeathText(int victim, const char *text)
     int    i;
 
     if (victim == -1) {
+        KF_Add(-1, -1, text);
         return;
     }
 
