@@ -66,22 +66,30 @@ static const vec4_t rbDead[2] = {
     {0.97f, 0.50f, 0.47f, 0.42f}
 };
 
-qboolean CG_RoundBarEnabled(void)
+qboolean CG_TopBarsWanted(void)
 {
     if (!cg_roundBar) {
         cg_roundBar = cgi.Cvar_Get("cg_roundBar", "1", CVAR_ARCHIVE);
     }
 
-    return (qboolean)(cg_roundBar->integer && cg_hud->integer && cgs.gametype > GT_FFA && CG_UseModernScoreboard());
+    return (qboolean)(cg_roundBar->integer && cg_hud->integer && CG_UseModernScoreboard());
+}
+
+qboolean CG_RoundBarEnabled(void)
+{
+    return (qboolean)(cgs.gametype > GT_FFA && CG_TopBarsWanted());
 }
 
 int CG_RoundBarBottom(void)
 {
-    if (!cg.snap || !CG_RoundBarEnabled()) {
+    if (!cg.snap || (!CG_RoundBarEnabled() && !CG_TopBarEnabled())) {
         return 0;
     }
 
     SB_BeginDraw();
+    if (CG_TopBarEnabled()) {
+        return (int)(CG_TopBarBottom() * sbScale);
+    }
     return (int)(RB_BOTTOM * sbScale);
 }
 
@@ -132,6 +140,7 @@ static qboolean RB_NeedsScores(void)
 
 void CG_ResetRoundBar(void)
 {
+    CG_ResetTopBar();
     memset(&rb, 0, sizeof(rb));
     rb.startTime = cg.time;
 }
@@ -139,6 +148,7 @@ void CG_ResetRoundBar(void)
 // The server restarts the map for each round and everybody plays again
 void CG_RoundBarNewRound(void)
 {
+    CG_TopBarNewMatch();
     memset(rb.dead, 0, sizeof(rb.dead));
     rb.round       = 0;
     rb.eventTime   = cg.time;
@@ -225,6 +235,7 @@ void CG_RoundBarPrint(const char *text)
     size_t i;
 
     if (text[0] == 4) {
+        CG_TopBarDeathText(RB_FindSubject(text + 1, qfalse), text + 1);
         RB_PlayerDied(RB_FindSubject(text + 1, qtrue));
         return;
     }
@@ -261,7 +272,6 @@ void RB_ScoresReceived(const int teamScore[2], const int team[MAX_CLIENTS], cons
 static void RB_Update(void)
 {
     const int own = cg.snap->ps.stats[STAT_TEAM];
-    int       interval;
     int       i;
 
     if (cg.matchStartTime == -1) {
@@ -299,6 +309,14 @@ static void RB_Update(void)
     if (!rb.round && rb.scoresKnown) {
         rb.round = rb.teamScore[0] + rb.teamScore[1] + 1;
     }
+
+    CG_UpdateScores();
+}
+
+// Asks for the scores when something changed and the server allows it
+void CG_UpdateScores(void)
+{
+    int interval;
 
     if (RB_ServerDropsCommands()) {
         if (RB_IsPlaying() || !RB_NeedsScores()) {
@@ -477,6 +495,7 @@ qboolean CG_RoundBarDead(int clientNum)
 void CG_DrawTopLayer(void)
 {
     CG_DrawRoundBar();
+    CG_DrawTopBar();
     CG_DrawSpectatorHud();
     CG_DrawModernScoreboard();
 }

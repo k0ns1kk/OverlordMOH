@@ -346,6 +346,7 @@ static void CG_ServerCommand(qboolean modelOnly)
         type         = cgi.Argv(5);
 
         CG_RoundBarDeath(victimName);
+        CG_TopBarDeath(attackerName, victimName, s1);
 
         if (*type == tolower(*type)) {
             hudColor = 4;

@@ -917,6 +917,21 @@ qboolean CG_LightStyleColor(int style, int realtime, vec4_t color, qboolean clam
     qboolean CG_RoundBarEnabled(void);
     int      CG_RoundBarBottom(void);
     void     CG_ResetRoundBar(void);
+    void     CG_UpdateScores(void);
+    qboolean CG_TopBarsWanted(void);
+
+    //
+    // cg_topbar.cpp
+    qboolean CG_TopBarEnabled(void);
+    void     CG_ResetTopBar(void);
+    void     CG_TopBarNewMatch(void);
+    void     CG_TopBarDeath(const char *attackerName, const char *victimName, const char *text);
+    void     CG_TopBarDeathText(int victim, const char *text);
+    float    CG_TopBarBottom(void);
+    void     CG_DrawTopBar(void);
+
+    //
+    // cg_roundbar.cpp
     void     CG_RoundBarNewRound(void);
     void     CG_RoundBarDeath(const char *victimName);
     void     CG_RoundBarPrint(const char *text);

@@ -1047,7 +1047,7 @@ void CG_UpdateCountdown()
         message = "Waiting For Players";
     }
 
-    if (CG_RoundBarEnabled()) {
+    if (CG_RoundBarEnabled() || CG_TopBarEnabled()) {
         // the round bar shows it
         message = "";
     }

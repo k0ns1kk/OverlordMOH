@@ -145,7 +145,7 @@ void SB_Icon(const char *name, float x, float y, float size, const vec4_t color)
 }
 
 // Frame whose corners keep their size
-static void SB_Frame(const char *name, float x, float y, float w, float h, float corner, const vec4_t color)
+void SB_Frame(const char *name, float x, float y, float w, float h, float corner, const vec4_t color)
 {
     const qhandle_t shader = cgi.R_RegisterShaderNoMip(name);
     const float     px[4]  = {x, x + corner, x + w - corner, x + w};
@@ -338,6 +338,16 @@ void CG_ParseModernScores(void)
     }
 
     RB_ScoresReceived(sb.teamScore, playerTeam, dead);
+
+    if (!teams) {
+        int clients[MAX_CLIENTS], kills[MAX_CLIENTS];
+
+        for (i = 0; i < sb.numRows; i++) {
+            clients[i] = sb.rows[i].clientNum;
+            kills[i]   = sb.rows[i].kills;
+        }
+        TB_ScoresReceived(clients, kills, sb.numRows);
+    }
 }
 
 static const char *SB_MapName(void)
@@ -700,7 +710,7 @@ static void SB_DrawHeader(float x, float y)
         sbGray
     );
 
-    if (cg.matchStartTime != -1 && cgs.matchEndTime && !CG_RoundBarEnabled()) {
+    if (cg.matchStartTime != -1 && cgs.matchEndTime && !CG_TopBarsWanted()) {
         const int   seconds = Q_max(0, (cgs.matchEndTime - cg.time) / 1000);
         const char *clock   = va("%i:%02i", seconds / 60, seconds % 60);
         const float clockX  = x + 1322.0f - SB_TextWidth(&sbTitle, clock, 44.0f);

@@ -42,3 +42,8 @@ void SB_TextFit(
 
 // Results of the last "scores" command. team is 0 for who does not play
 void RB_ScoresReceived(const int teamScore[2], const int team[MAX_CLIENTS], const qboolean dead[MAX_CLIENTS]);
+
+// Players of a free for all, in the order of the server
+void TB_ScoresReceived(const int *clients, const int *kills, int count);
+
+void SB_Frame(const char *name, float x, float y, float w, float h, float corner, const vec4_t color);
