@@ -1775,6 +1775,14 @@ void Set2DWindow(int x, int y, int w, int h, float left, float right, float bott
 void RE_Scissor(int x, int y, int width, int height);
 void Set2DTransform(float scale, float x, float y, float alpha);
 extern float r_2DAlpha;
+
+//
+// tr_minimap.c
+//
+void R_ResetMinimap(void);
+void R_ShutdownMinimap(void);
+void RE_PrepareMinimap(const vec3_t origin, float floor);
+void RE_DrawMinimap(float x, float y, float radius, const vec3_t origin, float yaw, float range);
 void DrawLineLoop(const vec2_t* points, int count, int stipple_factor, int stipple_mask);
 void RE_StretchRaw(int x, int y, int w, int h, int cols, int rows, int components, const byte* data);
 void	RE_UploadCinematic (int w, int h, int cols, int rows, const byte *data, int client, qboolean dirty);

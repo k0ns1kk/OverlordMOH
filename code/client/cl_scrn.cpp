@@ -22,6 +22,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 // cl_scrn.c -- master for refresh, status bar, console, chat, notify, etc
 
 #include "client.h"
+#include "cl_minimap.h"
 #include "cl_ui.h"
 
 qboolean	scr_initialized;		// ready to draw
@@ -467,6 +468,7 @@ void SCR_DrawScreenField( void ) {
 		SCR_DrawCinematic();
 		break;
 	case CA_ACTIVE:
+		Minimap_Prepare();
 		CL_CGameRendering(s_scr_stereoFrame);
 		break;
 	default:

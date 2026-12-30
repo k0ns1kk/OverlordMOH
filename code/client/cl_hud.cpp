@@ -33,7 +33,7 @@ static const struct {
     {NULL,               ""                    },
     {"ui_hud_health",   "Vida y equipo"       },
     {"ui_hud_ammo",     "Munici\xF3n"         },
-    {"ui_hud_compass",  "Br\xFAjula"          },
+    {"ui_hud_compass",  "Minimapa o br\xFAjula"},
     {"ui_hud_weapons",  "Barra de armas"      },
     {"ui_hud_topbar",   "Marcador superior"   },
     {"ui_hud_kills",    "Avisos de bajas"     },
@@ -148,6 +148,11 @@ static float HUD_PlaceAxis(float pos, float size, float scale, float offset, flo
 
     // what was partially outside in the original place is left there
     return Q_clamp_float(placed, Q_min(0.0f, Q_min(room, pos)), Q_max(0.0f, room));
+}
+
+void HUD_Forget(int part)
+{
+    hudBase[part] = {0.0f, 0.0f, 0.0f, 0.0f};
 }
 
 qboolean HUD_PartUsed(int part)

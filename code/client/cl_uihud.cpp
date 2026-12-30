@@ -27,6 +27,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "cl_uimainmenu.h"
 #include "cl_uihud.h"
 #include "cl_hud.h"
+#include "cl_minimap.h"
 #include "cl_notices.h"
 
 #define HUD_MENU     "ovl_hud"
@@ -55,6 +56,7 @@ typedef enum {
     EDIT_VISIBLE = HUD_NUM_PARTS,
     EDIT_SCALE,
     EDIT_ALPHA,
+    EDIT_MAP, // only for the compass
     EDIT_RESET,
     EDIT_RESET_ALL,
     EDIT_CLOSE,
@@ -76,11 +78,13 @@ static UIRect2D Edit_Area(int control)
     case EDIT_PART:
         return UIRect2D(0.0f, 0.0f, 0.0f, 0.0f);
     case EDIT_VISIBLE:
-        return UIRect2D(right, PANEL_Y + 130.0f, width, 34.0f);
+        return UIRect2D(right, PANEL_Y + 130.0f, 200.0f, 34.0f);
     case EDIT_SCALE:
         return UIRect2D(right, PANEL_Y + 194.0f, width, 34.0f);
     case EDIT_ALPHA:
         return UIRect2D(right, PANEL_Y + 262.0f, width, 34.0f);
+    case EDIT_MAP:
+        return UIRect2D(right + 208.0f, PANEL_Y + 130.0f, width - 208.0f, 34.0f);
     case EDIT_RESET:
         return UIRect2D(right, PANEL_Y + 322.0f, width, 38.0f);
     case EDIT_RESET_ALL:
@@ -92,12 +96,12 @@ static UIRect2D Edit_Area(int control)
     }
 }
 
-static int Edit_ControlAt(float x, float y)
+static int Edit_ControlAt(float x, float y, int part)
 {
     const UIPoint2D pos(x / Ovl_Scale(), y / Ovl_Scale());
 
     for (int i = EDIT_PART + 1; i < EDIT_NUM; i++) {
-        if (Edit_Area(i).contains(pos) && (i >= EDIT_VISIBLE || HUD_PartUsed(i))) {
+        if (Edit_Area(i).contains(pos) && (i >= EDIT_VISIBLE || HUD_PartUsed(i)) && (i != EDIT_MAP || part == HUD_COMPASS)) {
             return i;
         }
     }
@@ -172,7 +176,7 @@ void UIHudEditor::Pressed(Event *ev)
     const float y = ev->GetFloat(2);
 
     m_moving = false;
-    m_held   = Edit_ControlAt(x, y);
+    m_held   = Edit_ControlAt(x, y, m_part);
 
     if (m_held > EDIT_PART && m_held < EDIT_VISIBLE) {
         m_part = m_held;
@@ -216,7 +220,7 @@ void UIHudEditor::Released(Event *ev)
 
     m_held   = -1;
     m_moving = false;
-    if (held < 0 || held != Edit_ControlAt(ev->GetFloat(1), ev->GetFloat(2))) {
+    if (held < 0 || held != Edit_ControlAt(ev->GetFloat(1), ev->GetFloat(2), m_part)) {
         return;
     }
 
@@ -225,6 +229,9 @@ void UIHudEditor::Released(Event *ev)
 
         settings.visible = !settings.visible;
         HUD_Set(m_part, settings);
+    } else if (held == EDIT_MAP) {
+        Cvar_Set(Minimap_Cvar()->name, Minimap_Cvar()->integer ? "0" : "1");
+        HUD_Forget(HUD_COMPASS);
     } else if (held == EDIT_RESET) {
         HUD_Reset(m_part);
     } else if (held == EDIT_RESET_ALL) {
@@ -322,7 +329,7 @@ static void Edit_DrawCheck(float x, float y, qboolean checked)
 void UIHudEditor::Draw(void)
 {
     const qboolean      playing  = (qboolean)(clc.state == CA_ACTIVE);
-    const int           hover    = m_moving ? -1 : m_held >= 0 ? m_held : Edit_ControlAt(uid.mouseX, uid.mouseY);
+    const int           hover    = m_moving ? -1 : m_held >= 0 ? m_held : Edit_ControlAt(uid.mouseX, uid.mouseY, m_part);
     const int           over     = Edit_InPanel(uid.mouseX, uid.mouseY) ? HUD_NONE : Edit_PartAt(uid.mouseX, uid.mouseY);
     const float         x        = Edit_X();
     const hudSettings_t settings = HUD_Get(m_part);
@@ -335,6 +342,7 @@ void UIHudEditor::Draw(void)
         UI_DrawMenuBackground();
     } else if (cge) {
         // they are not drawn under a menu
+        Minimap_Draw();
         Notices_Draw();
         cge->CG_DrawTopLayer();
     }
@@ -374,6 +382,12 @@ void UIHudEditor::Draw(void)
 
         Ovl_Text(HUD_PartName(m_part), area.pos.x, PANEL_Y + 104.0f, 23.0f, 0.0f, hudGold, qtrue);
         Edit_DrawCheck(area.pos.x, area.pos.y + 17.0f, (qboolean)settings.visible);
+        if (m_part == HUD_COMPASS) {
+            const UIRect2D map = Edit_Area(EDIT_MAP);
+
+            Edit_DrawCheck(map.pos.x, map.pos.y + 17.0f, (qboolean)Minimap_Cvar()->integer);
+            Ovl_Text("Minimapa", map.pos.x + 32.0f, map.pos.y + 17.0f, 19.0f, 0.0f, hudWhite);
+        }
         Ovl_Text("Mostrar en la partida", area.pos.x + 32.0f, area.pos.y + 17.0f, 19.0f, 0.0f, hudWhite);
     }
     Edit_DrawSlider(EDIT_SCALE, "Tama\xF1o", settings.scale, HUD_SCALE_MIN, HUD_SCALE_MAX, hover);

@@ -60,6 +60,7 @@ static const struct {
     {"ui_weaponsbar", "1"},
     {"ui_compass", "1"},
     {"ui_notices", "1"},
+    {"ui_minimap", "1"},
     {"ui_modernMenu", "1"},
     {"cg_killfeed", "1"},
     {"cg_roundBar", "1"},

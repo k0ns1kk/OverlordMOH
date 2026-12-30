@@ -40,6 +40,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "cl_notices.h"
 #include "cl_uinotices.h"
 #include "cl_uiprofiles.h"
+#include "cl_minimap.h"
 #include "cl_uigamespy.h"
 
 #include <ctime>
@@ -1242,10 +1243,13 @@ static UIRect2D getDefaultGMBoxRectangle(void)
     UIRect2D dmRect = getDefaultDMBoxRectangle();
     float    height = uid.vidHeight * ui_compass_scale->value * 0.25f;
     float    y      = dmRect.size.height + dmRect.pos.y;
+    float    cornerWidth, cornerHeight;
 
     if (height < y) {
         height = y;
     }
+    Minimap_Corner(&cornerWidth, &cornerHeight);
+    height = Q_max(height, cornerHeight);
 
     return UIRect2D(20.0f, height, (getScreenWidth() - 20) * uid.scaleRes[0], 128.0f * uid.scaleRes[1]);
 }
@@ -1259,8 +1263,13 @@ static UIRect2D getDefaultDMBoxRectangle(void)
 {
     float width;
     float screenWidth = getScreenWidth();
+    float cornerWidth, cornerHeight;
 
     width = screenWidth * uid.scaleRes[0] * ui_compass_scale->value * 0.2f;
+    Minimap_Corner(&cornerWidth, &cornerHeight);
+    if (cornerWidth > 0.0f) {
+        width = Q_max(width, cornerWidth + 8.0f);
+    }
 
     return UIRect2D(width, UI_TopLayerBottom(), (screenWidth - (width + 192.0f)) * uid.scaleRes[0], 120.0f * uid.scaleRes[1]);
 }
@@ -2410,7 +2419,7 @@ void UI_Update(void)
         // show the compass
         //
         if (hud_compass) {
-            if (ui_compass->integer) {
+            if (ui_compass->integer && !Minimap_Enabled()) {
                 hud_compass->ForceShow();
             } else {
                 hud_compass->ForceHide();
@@ -2456,8 +2465,14 @@ void UI_Update(void)
     }
 
     // the messages go below the bar at the top
-    if (uiTopLayerBottom != UI_TopLayerBottom()) {
+    static float uiCorner[2];
+    float        corner[2];
+
+    Minimap_Corner(&corner[0], &corner[1]);
+    if (uiTopLayerBottom != UI_TopLayerBottom() || corner[0] != uiCorner[0] || corner[1] != uiCorner[1]) {
         uiTopLayerBottom = UI_TopLayerBottom();
+        uiCorner[0]      = corner[0];
+        uiCorner[1]      = corner[1];
         if (gmbox) {
             gmbox->setFrame(getDefaultGMBoxRectangle());
         }
@@ -2487,6 +2502,8 @@ void UI_Update(void)
         } else if (gmbox) {
             gmbox->setHudPart(HUD_MESSAGES);
         }
+        Minimap_Draw();
+        re.Set2DWindow(0, 0, uid.vidWidth, uid.vidHeight, 0, uid.vidWidth, uid.vidHeight, 0, -1, 1);
         Notices_Draw();
         re.Set2DWindow(0, 0, uid.vidWidth, uid.vidHeight, 0, uid.vidWidth, uid.vidHeight, 0, -1, 1);
         cge->CG_DrawTopLayer();

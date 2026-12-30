@@ -60,5 +60,7 @@ void          HUD_Reset(int part);
 hudRect_t HUD_Placed(int part);
 // false for the original score while the bar at the top takes its place
 qboolean  HUD_PartUsed(int part);
+// Its size is another one from now on, take it again when it is drawn
+void      HUD_Forget(int part);
 // Moves the part so that its corner is there, inside of the screen
 void HUD_MoveTo(int part, float x, float y);

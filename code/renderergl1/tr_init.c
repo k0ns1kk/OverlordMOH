@@ -1749,6 +1749,7 @@ void RE_Shutdown( qboolean destroyWindow ) {
 	if ( tr.registered ) {
 		R_IssuePendingRenderCommands();
 		R_HD_ShutdownSurfaces();
+		R_ShutdownMinimap();
 		R_DeleteTextures();
 	}
 
@@ -1954,6 +1955,8 @@ refexport_t *GetRefAPI ( int apiVersion, refimport_t *rimp ) {
 	re.Set2DWindow = Set2DWindow;
 	re.Scissor = RE_Scissor;
 	re.Set2DTransform = Set2DTransform;
+	re.PrepareMinimap = RE_PrepareMinimap;
+	re.DrawMinimap = RE_DrawMinimap;
 	re.DrawLineLoop = DrawLineLoop;
 	re.DrawString = R_DrawString;
 	re.GetFontHeight = R_GetFontHeight;

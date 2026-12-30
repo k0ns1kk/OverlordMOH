@@ -2255,6 +2255,7 @@ void RE_LoadWorldMap( const char *name ) {
     vDefSundir[1] = 0.3f;
     vDefSundir[2] = 0.9f;
 
+    R_ResetMinimap();
     _R(52);
 
     // set default sun direction to be used if it isn't
