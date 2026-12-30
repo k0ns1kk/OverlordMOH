@@ -30,6 +30,8 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 #include "cl_ui.h"
 #include "cl_uisettings.h"
+#include "cl_uimainmenu.h"
+#include "cl_uidraw.h"
 #include "cl_uigamespy.h"
 
 #include <ctime>
@@ -1907,6 +1909,7 @@ void UI_Update(void)
 
     if (currentMenu == menuManager.FindMenu("main")) {
         UI_MainMenuWidgetsUpdate();
+        UI_MainMenuRefresh();
     } else if (currentMenu == menuManager.FindMenu("dm_main")) {
         UI_MultiplayerMainMenuWidgetsUpdate();
     }
@@ -2631,6 +2634,7 @@ void UI_PopMenu(qboolean restore_cvars)
     if (menu) {
         if (!str::cmp(menu->m_name, "main")) {
             UI_MainMenuWidgetsUpdate();
+            UI_MainMenuOpened(qfalse);
         } else if (!str::cmp(menu->m_name, "dm_main")) {
             UI_MultiplayerMainMenuWidgetsUpdate();
         } else if (!str::cmp(menu->m_name, "multiplayer")) {
@@ -2671,6 +2675,7 @@ void UI_PushMenu(const char *name)
 
     if (!str::cmp(name, "main")) {
         UI_MainMenuWidgetsUpdate();
+        UI_MainMenuOpened(qtrue);
     } else if (!str::cmp(name, "dm_main")) {
         UI_MultiplayerMainMenuWidgetsUpdate();
     } else if (!str::cmp(name, "multiplayer")) {
@@ -3063,7 +3068,7 @@ void UI_MenuEscape(const char *name)
         menuManager.PopMenu(qtrue);
     } else if (!Q_stricmp(name, "main") && clc.state > CA_PRIMED && cg_gametype->integer > 0) {
         // multiplayer
-        UI_PushMenu("dm_main");
+        UI_PushMenu(UI_ModernMenu() ? "main" : "dm_main");
     } else {
         // single-player
         UI_PushMenu(name);
@@ -3074,6 +3079,9 @@ void UI_MenuEscape(const char *name)
     if (menuManager.CurrentMenu()) {
         if (!str::cmp(name, "main")) {
             UI_MainMenuWidgetsUpdate();
+            if (menuManager.CurrentMenu() == mainmenu) {
+                UI_MainMenuOpened(qfalse);
+            }
         } else if (!str::cmp(name, "dm_main")) {
             UI_MultiplayerMainMenuWidgetsUpdate();
         } else if (!str::cmp(name, "multiplayer")) {
@@ -3730,6 +3738,7 @@ CL_FillUIDef
 void CL_FillUIDef(void)
 {
     CL_GetMouseState(&uid.mouseX, &uid.mouseY, &uid.mouseFlags);
+    Ovl_TestMouse();
     uid.time       = cls.realtime;
     uid.vidHeight  = cls.glconfig.vidHeight;
     uid.vidWidth   = cls.glconfig.vidWidth;
@@ -3988,6 +3997,7 @@ void UI_ResolutionChange(void)
     }
 
     uie.ResolutionChange();
+    UI_MainMenuResized();
     menuManager.RealignMenus();
 
     if (view3d) {
@@ -5166,6 +5176,7 @@ void CL_ShutdownUI(void)
     Cmd_RemoveCommand("listmenus");
     Cmd_RemoveCommand("togglemenu");
     UI_ShutdownSettings();
+    UI_ShutdownMainMenu();
     Cmd_RemoveCommand("loadmenu");
     Cmd_RemoveCommand("maplist");
     Cmd_RemoveCommand("dmmapselect");
@@ -5493,6 +5504,9 @@ void CL_InitializeUI(void)
     FS_FreeFileList(filenames);
 
     UI_CreateSettings();
+    UI_CreateMainMenu();
+    Cmd_AddCommand("ovl_mouse", Ovl_TestMouse_f);
+    Cmd_AddCommand("ovl_escape", Ovl_TestEscape_f);
     uWinMan.CreateMenus();
 
     // find the crosshair

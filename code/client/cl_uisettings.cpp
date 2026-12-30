@@ -26,10 +26,10 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 #include "cl_ui.h"
 #include "cl_uisettings.h"
+#include "cl_uidraw.h"
+#include "cl_uimainmenu.h"
 #include "../qcommon/player_view.h"
 
-#define SET_ART     "textures/ovl/marcador/"
-#define SET_SCREEN  941.0f // units of the screen height
 #define SET_X       28.0f
 #define SET_Y       92.0f
 #define SET_WIDTH   540.0f
@@ -87,68 +87,6 @@ static const control_t controls[] = {
 
 static const char *const styleNames[CROSSHAIR_NUM_STYLES] = {"Original", "Cruz", "T", "Punto"};
 static const char *const textureNames[] = {"Original", "HD", "4K"};
-
-static float Set_Scale(void)
-{
-    return uid.vidHeight / SET_SCREEN;
-}
-
-static void Set_Box(float x, float y, float w, float h, const vec4_t color)
-{
-    const float scale = Set_Scale();
-
-    re.SetColor(color);
-    re.DrawBox(x * scale, y * scale, Q_max(w * scale, 1.0f), Q_max(h * scale, 1.0f));
-}
-
-// Frame whose corners keep their size
-static void Set_Frame(const char *name, float x, float y, float w, float h, float corner, const vec4_t color)
-{
-    const float     scale  = Set_Scale();
-    const qhandle_t shader = re.RegisterShaderNoMip(name);
-    const float     px[4]  = {x, x + corner, x + w - corner, x + w};
-    const float     py[4]  = {y, y + corner, y + h - corner, y + h};
-    const float     tex[4] = {0.0f, 0.375f, 0.625f, 1.0f};
-
-    if (!shader) {
-        return;
-    }
-
-    re.SetColor(color);
-    for (int i = 0; i < 3; i++) {
-        for (int j = 0; j < 3; j++) {
-            re.DrawStretchPic(
-                px[i] * scale,
-                py[j] * scale,
-                (px[i + 1] - px[i]) * scale,
-                (py[j + 1] - py[j]) * scale,
-                tex[i],
-                tex[j],
-                tex[i + 1],
-                tex[j + 1],
-                shader
-            );
-        }
-    }
-}
-
-// y is the middle of the line. align is 0 for the left, 0.5 for the center and 1 for the right
-static void
-Set_Text(const char *text, float x, float y, float pixels, float align, const vec4_t color, qboolean title = qfalse)
-{
-    fontheader_t *font = re.LoadFont(title ? "ovl-titulo" : "ovl-texto");
-    const float   size = pixels / (title ? 14.5f : 10.5f);
-    vec2_t        virtualScale;
-
-    if (!font) {
-        return;
-    }
-
-    x -= UI_FontStringWidth(font, text, -1) * size * align;
-    virtualScale[0] = virtualScale[1] = size * Set_Scale();
-    re.SetColor(color);
-    re.DrawString(font, text, x / size, y / size - (title ? 19.0f : 14.0f) * 0.5f, -1, virtualScale);
-}
 
 static cvar_t *Set_Cvar(int setting)
 {
@@ -254,7 +192,7 @@ void UISettingsPanel::Opened(void)
 
 int UISettingsPanel::ControlAt(float x, float y)
 {
-    const UIPoint2D pos(x / Set_Scale(), y / Set_Scale());
+    const UIPoint2D pos(x / Ovl_Scale(), y / Ovl_Scale());
 
     for (size_t i = 0; i < ARRAY_LEN(controls); i++) {
         if (controls[i].type == CONTROL_APPLY && m_textures == Set_ActiveTextures()) {
@@ -274,14 +212,14 @@ void UISettingsPanel::MoveSlider(float x)
     int              min, max;
 
     Set_Range(control->setting, min, max);
-    x = Q_clamp_float((x / Set_Scale() - SET_VALUE_X) / SLIDER_WIDTH, 0.0f, 1.0f);
+    x = Q_clamp_float((x / Ovl_Scale() - SET_VALUE_X) / SLIDER_WIDTH, 0.0f, 1.0f);
     Set_Put(control->setting, (int)(min + x * (max - min) + 0.5f));
 }
 
 void UISettingsPanel::Pressed(Event *ev)
 {
     const float x      = ev->GetFloat(1);
-    const float column = (x / Set_Scale() - SET_VALUE_X) / SET_VALUE_W;
+    const float column = (x / Ovl_Scale() - SET_VALUE_X) / SET_VALUE_W;
 
     m_held = ControlAt(x, ev->GetFloat(2));
     if (m_held < 0) {
@@ -349,15 +287,15 @@ void UISettingsPanel::DrawPreview(void)
     const float         h     = 140.0f;
     int                 values[CROSSHAIR_NUM_SETTINGS];
 
-    Set_Box(x, y, half, h, dark);
-    Set_Box(x + half, y, half, h, light);
+    Ovl_Box(x, y, half, h, dark);
+    Ovl_Box(x + half, y, half, h, light);
 
     for (int i = 0; i < CROSSHAIR_NUM_SETTINGS; i++) {
         values[i] = Set_Get(i);
     }
     for (int i = 0; i < 2; i++) {
         SCR_DrawCrosshairShape(
-            values, (int)((x + half * (i + 0.5f)) * Set_Scale()), (int)((y + h * 0.5f) * Set_Scale())
+            values, (int)((x + half * (i + 0.5f)) * Ovl_Scale()), (int)((y + h * 0.5f) * Ovl_Scale())
         );
     }
 }
@@ -366,14 +304,17 @@ void UISettingsPanel::Draw(void)
 {
     const int hover = m_held >= 0 ? m_held : ControlAt(uid.mouseX, uid.mouseY);
 
-    Set_Frame(SET_ART "panel", SET_X, SET_Y, SET_WIDTH, SET_HEIGHT, 18.0f, setPanel);
-    Set_Text("Ajustes", SET_X + SET_PADDING, SET_Y + 38.0f, 32.0f, 0.0f, setCream, qtrue);
-    Set_Text("Se aplican al instante", SET_X + SET_WIDTH - SET_PADDING, SET_Y + 40.0f, 18.0f, 1.0f, setGray);
-    Set_Box(SET_X + SET_PADDING, SET_Y + 66.0f, SET_WIDTH - 2.0f * SET_PADDING, 1.0f, setLine);
-    Set_Text("Mira", SET_X + SET_PADDING, SET_Y + 92.0f, 23.0f, 0.0f, setCream, qtrue);
+    if (clc.state <= CA_PRIMED) {
+        UI_DrawMenuBackground();
+    }
+    Ovl_Frame(OVL_ART "panel", SET_X, SET_Y, SET_WIDTH, SET_HEIGHT, 18.0f, setPanel);
+    Ovl_Text("Ajustes", SET_X + SET_PADDING, SET_Y + 38.0f, 32.0f, 0.0f, setCream, qtrue);
+    Ovl_Text("Se aplican al instante", SET_X + SET_WIDTH - SET_PADDING, SET_Y + 40.0f, 18.0f, 1.0f, setGray);
+    Ovl_Box(SET_X + SET_PADDING, SET_Y + 66.0f, SET_WIDTH - 2.0f * SET_PADDING, 1.0f, setLine);
+    Ovl_Text("Mira", SET_X + SET_PADDING, SET_Y + 92.0f, 23.0f, 0.0f, setCream, qtrue);
     DrawPreview();
-    Set_Box(SET_X + SET_PADDING, SET_Y + 606.0f, SET_WIDTH - 2.0f * SET_PADDING, 1.0f, setLine);
-    Set_Text("Vista", SET_X + SET_PADDING, SET_Y + 630.0f, 23.0f, 0.0f, setCream, qtrue);
+    Ovl_Box(SET_X + SET_PADDING, SET_Y + 606.0f, SET_WIDTH - 2.0f * SET_PADDING, 1.0f, setLine);
+    Ovl_Text("Vista", SET_X + SET_PADDING, SET_Y + 630.0f, 23.0f, 0.0f, setCream, qtrue);
 
     for (size_t i = 0; i < ARRAY_LEN(controls); i++) {
         const control_t *control = &controls[i];
@@ -384,28 +325,28 @@ void UISettingsPanel::Draw(void)
         const int        value   = control->setting >= 0 ? Set_Get(control->setting) : 0;
 
         if (control->type == CONTROL_APPLY && m_textures == Set_ActiveTextures()) {
-            Set_Text("La primera vez demora un poco en cada mapa", SET_X + SET_WIDTH - SET_PADDING, y, 17.0f, 1.0f, setGray);
+            Ovl_Text("La primera vez demora un poco en cada mapa", SET_X + SET_WIDTH - SET_PADDING, y, 17.0f, 1.0f, setGray);
             continue;
         }
 
         if (control->type == CONTROL_RESET || control->type == CONTROL_APPLY || control->type == CONTROL_CLOSE) {
             const UIRect2D area = Set_Area(control);
 
-            Set_Frame(
-                SET_ART "relleno", area.pos.x, area.pos.y, area.size.width, area.size.height, 10.0f, lit ? setHover : setButton
+            Ovl_Frame(
+                OVL_ART "relleno", area.pos.x, area.pos.y, area.size.width, area.size.height, 10.0f, lit ? setHover : setButton
             );
-            Set_Text(control->label, area.pos.x + area.size.width * 0.5f, y, 20.0f, 0.5f, control->type == CONTROL_APPLY ? setGold : setWhite);
+            Ovl_Text(control->label, area.pos.x + area.size.width * 0.5f, y, 20.0f, 0.5f, control->type == CONTROL_APPLY ? setGold : setWhite);
             continue;
         }
 
-        Set_Text(control->label, SET_X + SET_PADDING, y, 20.0f, 0.0f, color);
+        Ovl_Text(control->label, SET_X + SET_PADDING, y, 20.0f, 0.0f, color);
 
         if (control->type == CONTROL_STYLE) {
             const float w = SET_VALUE_W / CROSSHAIR_NUM_STYLES;
 
             for (int j = 0; j < CROSSHAIR_NUM_STYLES; j++) {
-                Set_Box(SET_VALUE_X + w * j, y - 15.0f, w - 3.0f, 30.0f, value == j ? setGold : lit ? setHover : setButton);
-                Set_Text(styleNames[j], SET_VALUE_X + w * (j + 0.5f) - 1.5f, y, 17.0f, 0.5f, value == j ? setBlack : setWhite);
+                Ovl_Box(SET_VALUE_X + w * j, y - 15.0f, w - 3.0f, 30.0f, value == j ? setGold : lit ? setHover : setButton);
+                Ovl_Text(styleNames[j], SET_VALUE_X + w * (j + 0.5f) - 1.5f, y, 17.0f, 0.5f, value == j ? setBlack : setWhite);
             }
         } else if (control->type == CONTROL_TEXTURES) {
             const float w = SET_VALUE_W / ARRAY_LEN(textureNames);
@@ -413,8 +354,8 @@ void UISettingsPanel::Draw(void)
             for (size_t j = 0; j < ARRAY_LEN(textureNames); j++) {
                 const qboolean chosen = (qboolean)(m_textures == (int)j);
 
-                Set_Box(SET_VALUE_X + w * j, y - 15.0f, w - 3.0f, 30.0f, chosen ? setGold : lit ? setHover : setButton);
-                Set_Text(textureNames[j], SET_VALUE_X + w * (j + 0.5f) - 1.5f, y, 17.0f, 0.5f, chosen ? setBlack : setWhite);
+                Ovl_Box(SET_VALUE_X + w * j, y - 15.0f, w - 3.0f, 30.0f, chosen ? setGold : lit ? setHover : setButton);
+                Ovl_Text(textureNames[j], SET_VALUE_X + w * (j + 0.5f) - 1.5f, y, 17.0f, 0.5f, chosen ? setBlack : setWhite);
             }
         } else if (control->type == CONTROL_COLOR) {
             const float w = SET_VALUE_W / ARRAY_LEN(crosshairColors);
@@ -425,11 +366,11 @@ void UISettingsPanel::Draw(void)
                 };
 
                 if (usable && value == (int)j) {
-                    Set_Box(SET_VALUE_X + w * j, y - 15.0f, w - 4.0f, 30.0f, setGold);
+                    Ovl_Box(SET_VALUE_X + w * j, y - 15.0f, w - 4.0f, 30.0f, setGold);
                 } else {
-                    Set_Box(SET_VALUE_X + w * j + 2.0f, y - 13.0f, w - 8.0f, 26.0f, setTrack);
+                    Ovl_Box(SET_VALUE_X + w * j + 2.0f, y - 13.0f, w - 8.0f, 26.0f, setTrack);
                 }
-                Set_Box(SET_VALUE_X + w * j + 3.0f, y - 12.0f, w - 10.0f, 24.0f, swatch);
+                Ovl_Box(SET_VALUE_X + w * j + 3.0f, y - 12.0f, w - 10.0f, 24.0f, swatch);
             }
         } else if (control->type == CONTROL_SLIDER) {
             int   min, max;
@@ -437,19 +378,19 @@ void UISettingsPanel::Draw(void)
 
             Set_Range(control->setting, min, max);
             filled = SLIDER_WIDTH * (value - min) / (max - min);
-            Set_Box(SET_VALUE_X, y - 2.5f, SLIDER_WIDTH, 5.0f, setTrack);
+            Ovl_Box(SET_VALUE_X, y - 2.5f, SLIDER_WIDTH, 5.0f, setTrack);
             if (usable) {
-                Set_Box(SET_VALUE_X, y - 2.5f, filled, 5.0f, setGold);
+                Ovl_Box(SET_VALUE_X, y - 2.5f, filled, 5.0f, setGold);
             }
-            Set_Box(SET_VALUE_X + filled - 5.0f, y - 10.0f, 10.0f, 20.0f, !usable ? setTrack : lit ? setWhite : setCream);
-            Set_Text(
+            Ovl_Box(SET_VALUE_X + filled - 5.0f, y - 10.0f, 10.0f, 20.0f, !usable ? setTrack : lit ? setWhite : setCream);
+            Ovl_Text(
                 va(control->setting == CROSSHAIR_ALPHA ? "%i%%" : "%i", value), SET_VALUE_X + SET_VALUE_W, y, 20.0f, 1.0f, color
             );
         } else if (control->type == CONTROL_CHECK) {
-            Set_Box(SET_VALUE_X, y - 11.0f, 22.0f, 22.0f, lit ? setGray : setTrack);
-            Set_Box(SET_VALUE_X + 2.0f, y - 9.0f, 18.0f, 18.0f, setButton);
+            Ovl_Box(SET_VALUE_X, y - 11.0f, 22.0f, 22.0f, lit ? setGray : setTrack);
+            Ovl_Box(SET_VALUE_X + 2.0f, y - 9.0f, 18.0f, 18.0f, setButton);
             if (value && usable) {
-                Set_Box(SET_VALUE_X + 5.0f, y - 6.0f, 12.0f, 12.0f, setGold);
+                Ovl_Box(SET_VALUE_X + 5.0f, y - 6.0f, 12.0f, 12.0f, setGold);
             }
         }
     }
@@ -463,12 +404,12 @@ CLASS_DECLARATION(UIButton, UISettingsButton, NULL) {
 
 void UISettingsButton::DrawUnpressed(void)
 {
-    const float scale = Set_Scale();
+    const float scale = Ovl_Scale();
     const float w     = m_frame.size.width / scale;
     const float h     = m_frame.size.height / scale;
 
-    Set_Frame(SET_ART "panel", 0.0f, 0.0f, w, h, 12.0f, setPanel);
-    Set_Text("Mira, vista y texturas", w * 0.5f, h * 0.5f, 22.0f, 0.5f, m_hovermaterial_active ? setGold : setCream);
+    Ovl_Frame(OVL_ART "panel", 0.0f, 0.0f, w, h, 12.0f, setPanel);
+    Ovl_Text("Mira, vista y texturas", w * 0.5f, h * 0.5f, 22.0f, 0.5f, m_hovermaterial_active ? setGold : setCream);
 }
 
 void UISettingsButton::DrawPressed(void)
