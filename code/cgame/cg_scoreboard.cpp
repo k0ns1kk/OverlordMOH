@@ -641,6 +641,8 @@ void CG_ParseScores_ver_6()
 
 void CG_ParseScores()
 {
+    CG_ParseModernScores();
+
     if (cg_protocol >= PROTOCOL_MOHTA_MIN) {
         CG_ParseScores_ver_15();
     } else {

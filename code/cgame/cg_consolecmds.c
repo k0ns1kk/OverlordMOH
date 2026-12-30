@@ -93,7 +93,9 @@ void CG_ScoresDown_f(void)
         // send another request
         cg.showScores = qtrue;
         CG_PrepScoreBoardInfo();
-        cgi.UI_ShowScoreBoard(cg.scoresMenuName);
+        if (!CG_UseModernScoreboard()) {
+            cgi.UI_ShowScoreBoard(cg.scoresMenuName);
+        }
         return;
     }
 
@@ -104,7 +106,9 @@ void CG_ScoresDown_f(void)
         // don't display anything until first score returns
         cg.showScores = qtrue;
         CG_PrepScoreBoardInfo();
-        cgi.UI_ShowScoreBoard(cg.scoresMenuName);
+        if (!CG_UseModernScoreboard()) {
+            cgi.UI_ShowScoreBoard(cg.scoresMenuName);
+        }
     }
 }
 
