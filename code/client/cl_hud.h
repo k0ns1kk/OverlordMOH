@@ -58,5 +58,7 @@ void          HUD_Set(int part, const hudSettings_t& settings);
 void          HUD_Reset(int part);
 // Where the part is on the screen with the settings of the player
 hudRect_t HUD_Placed(int part);
+// false for the original score while the bar at the top takes its place
+qboolean  HUD_PartUsed(int part);
 // Moves the part so that its corner is there, inside of the screen
 void HUD_MoveTo(int part, float x, float y);

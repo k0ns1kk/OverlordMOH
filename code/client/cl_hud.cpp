@@ -150,6 +150,12 @@ static float HUD_PlaceAxis(float pos, float size, float scale, float offset, flo
     return Q_clamp_float(placed, Q_min(0.0f, Q_min(room, pos)), Q_max(0.0f, room));
 }
 
+qboolean HUD_PartUsed(int part)
+{
+    return (qboolean)(part != HUD_SCORE || !Cvar_Get("cg_roundBar", "1", CVAR_ARCHIVE)->integer
+                      || !Cvar_Get("cg_modernScoreboard", "1", CVAR_ARCHIVE)->integer);
+}
+
 hudRect_t HUD_Placed(int part)
 {
     const hudSettings_t settings = HUD_Get(part);

@@ -114,6 +114,22 @@ static qboolean QueryLandminesAllowed2(const char *mapname, int dmflags)
     return qtrue;
 }
 
+// The score, the limit and the time of the original interface, unless the bar at the top shows them
+void CG_UpdateScoreHuds(qboolean force)
+{
+    static qboolean last;
+    const qboolean  shown = (qboolean)(cgs.gametype && !CG_TopBarsReplaceScore());
+
+    if (!force && shown == last) {
+        return;
+    }
+    last = shown;
+
+    cgi.Cmd_Execute(EXEC_NOW, shown ? "ui_addhud hud_timelimit\n" : "ui_removehud hud_timelimit\n");
+    cgi.Cmd_Execute(EXEC_NOW, shown && cgs.fraglimit ? "ui_addhud hud_fraglimit\n" : "ui_removehud hud_fraglimit\n");
+    cgi.Cmd_Execute(EXEC_NOW, shown && !cgs.fraglimit ? "ui_addhud hud_score\n" : "ui_removehud hud_score\n");
+}
+
 /*
 ================
 CG_ParseServerinfo
@@ -196,20 +212,7 @@ void CG_ParseServerinfo(void)
     }
 
     // hide/show huds
-    if (cgs.gametype) {
-        cgi.Cmd_Execute(EXEC_NOW, "ui_addhud hud_timelimit\n");
-        if (cgs.fraglimit) {
-            cgi.Cmd_Execute(EXEC_NOW, "ui_addhud hud_fraglimit\n");
-            cgi.Cmd_Execute(EXEC_NOW, "ui_removehud hud_score\n");
-        } else {
-            cgi.Cmd_Execute(EXEC_NOW, "ui_addhud hud_score\n");
-            cgi.Cmd_Execute(EXEC_NOW, "ui_removehud hud_fraglimit\n");
-        }
-    } else {
-        cgi.Cmd_Execute(EXEC_NOW, "ui_removehud hud_timelimit\n");
-        cgi.Cmd_Execute(EXEC_NOW, "ui_removehud hud_fraglimit\n");
-        cgi.Cmd_Execute(EXEC_NOW, "ui_removehud hud_score\n");
-    }
+    CG_UpdateScoreHuds(qtrue);
 }
 
 /*

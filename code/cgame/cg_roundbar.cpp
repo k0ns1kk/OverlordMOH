@@ -67,13 +67,18 @@ static const vec4_t rbDead[2] = {
     {0.97f, 0.50f, 0.47f, 0.42f}
 };
 
-qboolean CG_TopBarsWanted(void)
+qboolean CG_TopBarsReplaceScore(void)
 {
     if (!cg_roundBar) {
         cg_roundBar = cgi.Cvar_Get("cg_roundBar", "1", CVAR_ARCHIVE);
     }
 
-    return (qboolean)(cg_roundBar->integer && cg_hud->integer && CG_UseModernScoreboard());
+    return (qboolean)(cg_roundBar->integer && CG_UseModernScoreboard());
+}
+
+qboolean CG_TopBarsWanted(void)
+{
+    return (qboolean)(cg_hud->integer && CG_TopBarsReplaceScore());
 }
 
 qboolean CG_RoundBarEnabled(void)
@@ -479,7 +484,10 @@ void CG_DrawRoundBar(void)
         SB_Text(&sbText, "Esperando", center, RB_TOP + 21.0f, 17.0f, SB_CENTER, rbWhite);
         SB_Text(&sbText, "jugadores", center, RB_TOP + 41.0f, 17.0f, SB_CENTER, rbWhite);
     } else {
-        label = !RB_HasRounds() ? "Por equipos" : rb.round ? va("Ronda %i", rb.round) : "Ronda";
+        label = !RB_HasRounds() ? (cgs.fraglimit ? va("A %i bajas", cgs.fraglimit) : "Por equipos")
+                : !rb.round     ? "Ronda"
+                : cgs.fraglimit ? va("Ronda %i \xB7 a %i", rb.round, cgs.fraglimit)
+                                : va("Ronda %i", rb.round);
         if (cgs.matchEndTime) {
             seconds = Q_max(0, (cgs.matchEndTime - cg.time) / 1000);
             SB_Text(
@@ -517,6 +525,7 @@ qboolean CG_RoundBarDead(int clientNum)
 
 void CG_DrawTopLayer(void)
 {
+    CG_UpdateScoreHuds(qfalse);
     if (CG_EndScreenShown()) {
         CG_DrawEndScreen();
         return;

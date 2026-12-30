@@ -97,7 +97,7 @@ static int Edit_ControlAt(float x, float y)
     const UIPoint2D pos(x / Ovl_Scale(), y / Ovl_Scale());
 
     for (int i = EDIT_PART + 1; i < EDIT_NUM; i++) {
-        if (Edit_Area(i).contains(pos)) {
+        if (Edit_Area(i).contains(pos) && (i >= EDIT_VISIBLE || HUD_PartUsed(i))) {
             return i;
         }
     }
@@ -120,7 +120,7 @@ static int Edit_PartAt(float x, float y)
     for (int i = 1; i < HUD_NUM_PARTS; i++) {
         const hudRect_t rect = HUD_Placed(i);
 
-        if (HUD_Get(i).visible && x >= rect.x && x < rect.x + rect.w && y >= rect.y && y < rect.y + rect.h
+        if (HUD_PartUsed(i) && HUD_Get(i).visible && x >= rect.x && x < rect.x + rect.w && y >= rect.y && y < rect.y + rect.h
             && (!best || rect.w * rect.h < size)) {
             best = i;
             size = rect.w * rect.h;
@@ -340,7 +340,7 @@ void UIHudEditor::Draw(void)
     }
 
     for (int i = 1; i < HUD_NUM_PARTS; i++) {
-        if (i != m_part && HUD_Get(i).visible) {
+        if (i != m_part && HUD_PartUsed(i) && HUD_Get(i).visible) {
             DrawPart(i, (qboolean)(over == i));
         }
     }
@@ -355,6 +355,9 @@ void UIHudEditor::Draw(void)
         const UIRect2D area = Edit_Area(i);
         const float    y    = area.pos.y + area.size.height * 0.5f;
 
+        if (!HUD_PartUsed(i)) {
+            continue;
+        }
         if (i == m_part || hover == i) {
             Ovl_Frame(
                 OVL_ART "relleno", area.pos.x, area.pos.y, area.size.width, area.size.height, 8.0f, i == m_part ? hudGold : hudHover
