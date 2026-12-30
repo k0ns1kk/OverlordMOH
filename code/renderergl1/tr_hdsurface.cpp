@@ -287,7 +287,7 @@ void main()
             entry.kind    = FindKind(image->imgName);
             const auto known = roughness.find(image->texnum);
             entry.rough      = known == roughness.end() ? 0.6f : known->second;
-            entry.grain      = (entry.kind == KIND_SOLID ? 0.40f : entry.kind == KIND_GROUND ? 0.55f : 0.80f) * entry.rough;
+            entry.grain      = (entry.kind == KIND_SOLID ? 0.40f : entry.kind == KIND_GROUND ? 0.55f : 0.20f) * entry.rough;
         }
         grain = entry.grain;
         rough = entry.rough;
@@ -412,7 +412,7 @@ qboolean RB_HD_Begin(const shaderStage_t *stage, qboolean twoTextures)
     }
 
     // Most calls repeat the values of the previous one
-    const float relief = r_hdRelief->value * (own ? 0.30f : 0.25f + 0.50f * rough);
+    const float relief = r_hdRelief->value * (own ? 0.30f : kind == KIND_LEAVES ? 0.20f : 0.25f + 0.50f * rough);
     const float now[12] = {(float)twoTextures, (float)second, (float)own, (float)FogEnabled(), (float)image->width, (float)image->height, relief, own ? 0.0f : grain, (float)kind, light[0], light[1], light[2]};
     qglUseProgram(program);
     if (memcmp(now, sent, sizeof(now))) {
