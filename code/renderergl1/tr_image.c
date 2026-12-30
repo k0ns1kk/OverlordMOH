@@ -970,7 +970,8 @@ image_t* R_CreateImageOld(
 	hash = generateHashValue(name);
 	image->next = hashTable[hash];
 	hashTable[hash] = image;
-	image->r_sequence = r_sequencenumber;
+	// The art of the own screens is drawn while a map loads, when the unused images are freed
+	image->r_sequence = Q_stricmpn( name, "textures/ovl/", 13 ) ? r_sequencenumber : -1;
 
 	return image;
 }
@@ -2410,6 +2411,7 @@ Loads any of the supported image types into a cannonical
 static void R_LoadImage(const char* name, byte** pic, int* width, int* height, qboolean* hasAlpha, int* glCompressMode, int* numMipmaps, int* piMipmapsAvailable) {
 	size_t	len;
 	char	tempName[MAX_STRING_TOKENS + 1];
+	void	*held;
 	char altname[MAX_QPATH];
 
 
@@ -2475,7 +2477,10 @@ static void R_LoadImage(const char* name, byte** pic, int* width, int* height, q
 	if (tr.registered)
 	{
 		Com_sprintf(tempName, sizeof(tempName), "n%s", name);
+		// The loading screen looks for its own shaders in the middle of reading this one
+		held = R_HoldCurrentShader();
 		ri.UI_LoadResource(tempName);
+		R_RestoreCurrentShader(held);
 	}
 }
 

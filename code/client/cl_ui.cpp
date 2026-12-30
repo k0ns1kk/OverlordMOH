@@ -33,6 +33,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "cl_uimainmenu.h"
 #include "cl_uidraw.h"
 #include "cl_uiservers.h"
+#include "cl_uiloading.h"
 #include "cl_uigamespy.h"
 
 #include <ctime>
@@ -2442,7 +2443,15 @@ void UI_Update(void)
         }
     }
 
+    if (server_loading && UI_DrawLoading(qtrue)) {
+        return;
+    }
+
     uWinMan.UpdateViews();
+
+    if (!server_loading && ui_pConnectingMenu && menuManager.CurrentMenu() == ui_pConnectingMenu) {
+        UI_DrawLoading(qfalse);
+    }
 
     // the scoreboard covers the HUD, but not the menus nor the console
     if (cge && clc.state == CA_ACTIVE && view3d->getShow() && !menuManager.CurrentMenu()
@@ -5744,7 +5753,10 @@ void UI_LoadResource(const char *name)
         Cvar_SetValue("loadingbar", (float)currentLoadTime / (float)totalLoadTime);
     }
 
-    UI_TestUpdateScreen(33);
+    Loading_Step(name, cls.loading == SS_LOADING2 && totalLoadTime ? (float)currentLoadTime / totalLoadTime : 0.0f);
+    if (Loading_CanDraw()) {
+        UI_TestUpdateScreen(33);
+    }
 }
 
 /*
@@ -5889,6 +5901,7 @@ void UI_BeginLoad(const char *pszMapName)
     server_loading         = qtrue;
     server_loading_waiting = qfalse;
     strcpy(server_mapname, pszMapName);
+    Loading_Begin(pszMapName);
 
     if (str::icmp(ui_sCurrentLoadingMenu, server_mapname)) {
         ui_sCurrentLoadingMenu = server_mapname;
@@ -6008,6 +6021,7 @@ void UI_EndLoad(void)
     }
 
     UI_LoadResource("*end");
+    Loading_End();
 
     if (cls.loading == SS_GAME) {
         base = (LoadResourceInfo **)Z_Malloc(loadNumber * sizeof(LoadResourceInfo *));

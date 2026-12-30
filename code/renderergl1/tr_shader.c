@@ -2943,6 +2943,15 @@ static void SortNewShader( void ) {
 }
 
 
+// Without this, the shader that is being read ends up in the entry of the last one that was looked for
+void *R_HoldCurrentShader( void ) {
+	return currentShader;
+}
+
+void R_RestoreCurrentShader( void *held ) {
+	currentShader = (shadertext_t *)held;
+}
+
 /*
 ====================
 GeneratePermanentShader
