@@ -134,12 +134,20 @@ void CG_ScoresUp_f(void)
 // The end of the match shows the scores by itself, the key changes to the whole table
 static void CG_ScoresKeyDown_f(void)
 {
+    if (CG_ScoresPinned()) {
+        CG_ScoresKey(0);
+        return;
+    }
     CG_EndScreenTable(qtrue);
     CG_ScoresDown_f();
 }
 
 static void CG_ScoresKeyUp_f(void)
 {
+    if (CG_ScoresPinned()) {
+        // it stays until it is closed
+        return;
+    }
     CG_EndScreenTable(qfalse);
     CG_ScoresUp_f();
 }

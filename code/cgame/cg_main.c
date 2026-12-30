@@ -839,6 +839,9 @@ clientGameExport_t *GetCGameAPI(void)
     cge.CG_TopLayerBottom           = CG_RoundBarBottom;
     cge.CG_ReplacesHud              = CG_SpectatorHudShown;
     cge.CG_ShowsKills               = CG_KillFeedEnabled;
+    cge.CG_ScoresPinned             = CG_ScoresPinned;
+    cge.CG_ScoresMouse              = CG_ScoresMouse;
+    cge.CG_ScoresKey                = CG_ScoresKey;
     cge.CG_ProcessInitCommands      = CG_ProcessInitCommands;
     cge.CG_EndTiki                  = CG_EndTiki;
     cge.CG_GetParent                = CG_GetParent;

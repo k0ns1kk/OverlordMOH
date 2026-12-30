@@ -913,6 +913,9 @@ qboolean CG_LightStyleColor(int style, int realtime, vec4_t color, qboolean clam
     void     CG_ResetModernScores(void);
     void     CG_ParseModernScores(void);
     void     CG_DrawModernScoreboard(void);
+    qboolean CG_ScoresPinned(void);
+    void     CG_ScoresMouse(float x, float y);
+    qboolean CG_ScoresKey(int button);
     qboolean CG_RoundBarEnabled(void);
     int      CG_RoundBarBottom(void);
     void     CG_ResetRoundBar(void);

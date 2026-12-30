@@ -70,7 +70,15 @@ static const vec4_t sbShade  = {0.0f, 0.0f, 0.0f, 0.50f};
 static const vec4_t sbOwnDead = {0.62f, 0.55f, 0.50f, 0.60f};
 static const vec4_t sbLine   = {0.50f, 0.45f, 0.36f, 0.55f};
 static const vec4_t sbOpaque = {1.0f, 1.0f, 1.0f, 1.0f};
+static const vec4_t sbChosen = {0.98f, 0.80f, 0.30f, 0.17f};
+static const vec4_t sbOver   = {1.0f, 1.0f, 1.0f, 0.10f};
 static const vec4_t sbSepia  = {0.36f, 0.24f, 0.10f, 0.32f};
+
+// While it is pinned the mouse chooses a player
+static qboolean sbPinned;
+static float    sbMouse[2]; // pixels
+static int      sbHover    = -1;
+static int      sbSelected = -1;
 
 typedef struct {
     const char *header;
@@ -256,6 +264,58 @@ qboolean CG_UseModernScoreboard(void)
 
     // The expansion modes have extra objective widgets, keep their own menu
     return (qboolean)(cg_modernScoreboard->integer && cgs.gametype >= GT_FFA && cgs.gametype <= GT_OBJECTIVE);
+}
+
+qboolean CG_ScoresPinned(void)
+{
+    if (sbPinned && (!cg.snap || !cg.showScores || !CG_UseModernScoreboard() || CG_EndScreenShown())) {
+        sbPinned = qfalse;
+    }
+    return sbPinned;
+}
+
+void CG_ScoresMouse(float x, float y)
+{
+    sbMouse[0] = x;
+    sbMouse[1] = y;
+}
+
+static const sbRow_t *SB_FindRow(int client)
+{
+    int i;
+
+    for (i = 0; i < sb.numRows; i++) {
+        if (sb.rows[i].clientNum == client) {
+            return &sb.rows[i];
+        }
+    }
+    return NULL;
+}
+
+qboolean CG_ScoresKey(int button)
+{
+    if (!CG_ScoresPinned()) {
+        if (button != 2 || !cg.snap || !cg.showScores || !sb.received || !CG_UseModernScoreboard() || CG_EndScreenShown()) {
+            return qfalse;
+        }
+        sbPinned   = qtrue;
+        sbHover    = -1;
+        sbSelected = cg.snap->ps.clientNum;
+        return qtrue;
+    }
+
+    if (button == 1) {
+        if (sbHover != -1) {
+            sbSelected = sbHover;
+        }
+        return qtrue;
+    }
+
+    sbPinned = qfalse;
+    CG_EndScreenTable(qfalse);
+    cg.showScores = qfalse;
+    cgi.UI_HideScoreBoard();
+    return qtrue;
 }
 
 const sbData_t *SB_Data(void)
@@ -467,6 +527,11 @@ static void SB_DrawRow(const sbRow_t *row, int team, float x, float y, float h)
     const float    size   = h / SB_ROW_MAX;
     const float    pixels = 21.0f * size;
     const float    middle = y + h * 0.5f;
+    const float    mouse[2] = {sbMouse[0] / sbScale - x, sbMouse[1] / sbScale - y};
+
+    if (sbPinned && mouse[0] >= 0.0f && mouse[0] < SB_TEAM_WIDTH && mouse[1] >= 0.0f && mouse[1] < h) {
+        sbHover = row->clientNum;
+    }
 
     if (row->dead) {
         SB_Box(x + 2.0f, y + 1.0f, SB_TEAM_WIDTH - 4.0f, h - 1.0f, sbShade);
@@ -478,6 +543,13 @@ static void SB_DrawRow(const sbRow_t *row, int team, float x, float y, float h)
         if (row->dead) {
             color = sbGray;
         }
+    }
+
+    if (sbPinned && row->clientNum == sbSelected) {
+        SB_Box(x + 2.0f, y + 1.0f, SB_TEAM_WIDTH - 4.0f, h - 1.0f, sbChosen);
+        SB_Box(x + 2.0f, y + 1.0f, 4.0f, h - 1.0f, sbGold);
+    } else if (sbPinned && row->clientNum == sbHover) {
+        SB_Box(x + 2.0f, y + 1.0f, SB_TEAM_WIDTH - 4.0f, h - 1.0f, sbOver);
     }
 
     SB_PlayerIcon(
@@ -752,6 +824,7 @@ static void SB_DrawCard(float x, float y, float h)
 static void SB_DrawHeader(float x, float y)
 {
     const char *type  = SB_GameTypeName();
+    const char *hint  = sbPinned ? "Elige un jugador  \xB7  Clic derecho: cerrar" : "Clic derecho: ver jugadores";
     float       textX = x + 166.0f;
 
     SB_Pic(SB_ART "cabecera", x + 1.0f, y + 1.0f, SB_WIDTH - 2.0f, SB_HEADER, sbPanel);
@@ -767,8 +840,18 @@ static void SB_DrawHeader(float x, float y)
         x + 166.0f,
         y + 75.0f,
         24.0f,
-        900.0f,
+        720.0f,
         sbGray
+    );
+
+    SB_Text(
+        &sbText,
+        hint,
+        x + 1322.0f - SB_TextWidth(&sbText, hint, 19.0f),
+        y + 75.0f,
+        19.0f,
+        SB_LEFT,
+        sbPinned ? sbGold : sbGray
     );
 
     if (cg.matchStartTime != -1 && cgs.matchEndTime && !CG_TopBarsWanted()) {
@@ -784,6 +867,7 @@ static void SB_DrawHeader(float x, float y)
 void CG_DrawModernScoreboard(void)
 {
     const qboolean teams = (qboolean)(cgs.gametype > GT_FFA);
+    const sbRow_t *profile;
     char           spectators[1024];
     float          x, y, screenHeight, body, rowHeight, tables, maxBody;
     int            i;
@@ -841,7 +925,14 @@ void CG_DrawModernScoreboard(void)
     SB_DrawHeader(x, y);
     y += SB_HEADER + SB_PADDING;
 
-    SB_DrawCard(x + 19.0f, y, body);
+    profile = CG_ScoresPinned() ? SB_FindRow(sbSelected) : NULL;
+    if (profile) {
+        SB_Frame(SB_ART "tarjeta", x + 19.0f, y, SB_CARD_WIDTH, body, 14.0f, sbInner);
+        SB_DrawProfile(profile, x + 19.0f, y, SB_CARD_WIDTH, body);
+    } else {
+        SB_DrawCard(x + 19.0f, y, body);
+    }
+    sbHover = -1;
     if (teams) {
         SB_DrawTeam(TEAM_ALLIES, x + SB_TEAM_X, y, rowHeight, qtrue);
         SB_DrawTeam(

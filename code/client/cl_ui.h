@@ -79,6 +79,7 @@ void     UI_MenuEscape(const char *name);
 void     UI_CreateScoreboard(void);
 qboolean UI_MenuActive(void);
 qboolean UI_MenuUp(void);
+qboolean UI_ScoresKey(int key); // for the scoreboard that stays open
 void     UI_FocusMenuIfExists(void);
 void     UI_DrawConnect(void);
 void     UI_CreateDialog(

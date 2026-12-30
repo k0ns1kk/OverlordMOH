@@ -76,6 +76,9 @@ typedef struct {
 } sbData_t;
 
 const sbData_t *SB_Data(void);
+
+// Everything that is known of a player, in the place of the card of the scoreboard
+void SB_DrawProfile(const sbRow_t *row, float x, float y, float w, float h);
 const char     *SB_MapName(void);
 
 // What the kill feed saw of a player since this client came in

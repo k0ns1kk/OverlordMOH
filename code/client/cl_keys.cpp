@@ -1093,6 +1093,11 @@ void CL_KeyEvent(int key, qboolean down, unsigned time)
         return;
     }
 
+    // the scoreboard can stay open with the mouse, the other keys are still for the game
+    if (down && (key == K_MOUSE1 || key == K_MOUSE2 || (key == K_ESCAPE && !keys[K_SHIFT].down)) && UI_ScoresKey(key)) {
+        return;
+    }
+
     if (clc.state > CA_DISCONNECTED && cge && !Key_GetCatcher() && cge->CG_CheckCaptureKey(key, down, time)
         && key != K_ESCAPE) {
         if (key != K_CONSOLE && (!keys[K_SHIFT].down || key != K_ESCAPE)) {

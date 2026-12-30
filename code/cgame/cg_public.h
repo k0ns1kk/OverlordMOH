@@ -532,6 +532,11 @@ functions exported to the main executable
         qboolean (*CG_ReplacesHud)(void);
         //  The kills have their own place, their sentences are not needed
         qboolean (*CG_ShowsKills)(void);
+        //  The scoreboard stays open and uses the mouse
+        qboolean (*CG_ScoresPinned)(void);
+        void (*CG_ScoresMouse)(float x, float y);
+        //  A button of the mouse (1 or 2), or 0 to close it. True when it was for the scoreboard
+        qboolean (*CG_ScoresKey)(int button);
 
     } clientGameExport_t;
 

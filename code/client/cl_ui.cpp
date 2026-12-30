@@ -1869,6 +1869,42 @@ qboolean UI_FullscreenMenuUp()
     return qfalse;
 }
 
+// The mouse is of the scoreboard while it stays open
+static qboolean ui_scoresMouse;
+
+static qboolean UI_ScoresPinned(void)
+{
+    return (qboolean)(cge && clc.state == CA_ACTIVE && !menuManager.CurrentMenu()
+                      && !(fakk_console && fakk_console->getShow()) && cge->CG_ScoresPinned());
+}
+
+qboolean UI_ScoresKey(int key)
+{
+    if (!cge || clc.state != CA_ACTIVE || Key_GetCatcher() || menuManager.CurrentMenu()) {
+        return qfalse;
+    }
+    if (key == K_ESCAPE) {
+        return (qboolean)(cge->CG_ScoresPinned() && cge->CG_ScoresKey(0));
+    }
+    return cge->CG_ScoresKey(key == K_MOUSE1 ? 1 : 2);
+}
+
+static void UI_UpdateScoresMouse(void)
+{
+    if (UI_ScoresPinned()) {
+        if (!in_guimouse) {
+            IN_MouseOn();
+        }
+        ui_scoresMouse = qtrue;
+        cge->CG_ScoresMouse(uid.mouseX, uid.mouseY);
+    } else if (ui_scoresMouse) {
+        ui_scoresMouse = qfalse;
+        if (!menuManager.CurrentMenu() && !Key_GetCatcher()) {
+            IN_MouseOff();
+        }
+    }
+}
+
 /*
 ====================
 UI_Update
@@ -1883,6 +1919,7 @@ void UI_Update(void)
 
     re.SetRenderTime(cls.realtime);
     CL_FillUIDef();
+    UI_UpdateScoresMouse();
     uWinMan.ServiceEvents();
 
     //
