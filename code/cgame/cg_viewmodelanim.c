@@ -134,13 +134,13 @@ enum animPrefix_e {
     WPREFIX_PIAT
 };
 
-int CG_GetVMAnimPrefixIndex()
+static int CG_GetVMAnimPrefixIndex(const viewWeapon_t *view)
 {
     const char *szWeaponName;
     int         iWeaponClass;
 
-    iWeaponClass = cg.snap->ps.stats[STAT_EQUIPPED_WEAPON];
-    szWeaponName = CG_ConfigString(CS_WEAPONS + cg.snap->ps.activeItems[1]);
+    iWeaponClass = view->weaponClass;
+    szWeaponName = view->name;
 
     if (iWeaponClass & WEAPON_CLASS_ANY_ITEM) {
         if (!Q_stricmp(szWeaponName, "Papers")) {
@@ -329,6 +329,7 @@ int CG_GetVMAnimPrefixIndex()
 
 void CG_ViewModelAnimation(refEntity_t *pModel)
 {
+    viewWeapon_t view;
     int         i;
     int         iAnimFlags;
     float       fCrossblendTime, fCrossblendFrac, fCrossblendAmount;
@@ -340,18 +341,20 @@ void CG_ViewModelAnimation(refEntity_t *pModel)
     qboolean    bAnimChanged;
     qboolean    bWeaponChanged;
 
+    CG_GetViewWeapon(&view);
+
     fCrossblendFrac = 0.0;
     bAnimChanged    = qfalse;
     bWeaponChanged  = qfalse; // Added in OPM
     pTiki           = pModel->tiki;
 
-    if (cgi.anim->g_iLastEquippedWeaponStat == cg.snap->ps.stats[STAT_EQUIPPED_WEAPON]
-        && !strcmp(cgi.anim->g_szLastActiveItem, CG_ConfigString(CS_WEAPONS + cg.snap->ps.activeItems[1]))) {
+    if (cgi.anim->g_iLastEquippedWeaponStat == view.weaponClass
+        && !strcmp(cgi.anim->g_szLastActiveItem, view.name)) {
         iAnimPrefixIndex = cgi.anim->g_iLastAnimPrefixIndex;
     } else {
-        iAnimPrefixIndex                    = CG_GetVMAnimPrefixIndex();
-        cgi.anim->g_iLastEquippedWeaponStat = cg.snap->ps.stats[STAT_EQUIPPED_WEAPON];
-        Q_strncpyz(cgi.anim->g_szLastActiveItem, CG_ConfigString(CS_WEAPONS + cg.snap->ps.activeItems[1]), sizeof(cgi.anim->g_szLastActiveItem));
+        iAnimPrefixIndex                    = CG_GetVMAnimPrefixIndex(&view);
+        cgi.anim->g_iLastEquippedWeaponStat = view.weaponClass;
+        Q_strncpyz(cgi.anim->g_szLastActiveItem, view.name, sizeof(cgi.anim->g_szLastActiveItem));
         cgi.anim->g_iLastAnimPrefixIndex = iAnimPrefixIndex;
 
         bAnimChanged   = qtrue;
@@ -372,10 +375,10 @@ void CG_ViewModelAnimation(refEntity_t *pModel)
         cgi.anim->g_iLastVMAnim                                        = 0;
     }
 
-    if (cg.snap->ps.iViewModelAnimChanged != cgi.anim->g_iLastVMAnimChanged) {
+    if (view.animChanged != cgi.anim->g_iLastVMAnimChanged) {
         bAnimChanged                   = qtrue;
-        cgi.anim->g_iLastVMAnim        = cg.snap->ps.iViewModelAnim;
-        cgi.anim->g_iLastVMAnimChanged = cg.snap->ps.iViewModelAnimChanged;
+        cgi.anim->g_iLastVMAnim        = view.anim;
+        cgi.anim->g_iLastVMAnimChanged = view.animChanged;
     }
 
     if (bAnimChanged) {

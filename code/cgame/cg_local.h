@@ -612,7 +612,6 @@ extern "C" {
     //
     // cg_viewmodelanim.c
     //
-    int  CG_GetVMAnimPrefixIndex();
     void CG_ViewModelAnimation(refEntity_t *pModel);
     void CG_CalcViewModelMovement(float fViewBobPhase, float fViewBobAmp, vec_t *vVelocity, vec_t *vMovement);
 
@@ -948,6 +947,28 @@ qboolean CG_LightStyleColor(int style, int realtime, vec4_t color, qboolean clam
     void     CG_SpectatorFollow_f(void);
     qboolean CG_SpectatorKey(int key);
     void     CG_DrawSpectatorHud(void);
+    qboolean CG_SpectatorHudShown(void); // active and not covered by the scoreboard
+    float    CG_SpectatorBarBottom(void);
+    void     CG_ResetKillFeed(void);
+
+    //
+    // cg_spectator_eyes.cpp
+    typedef struct {
+        const char *name;
+        int         weaponClass;
+        int         anim;
+        int         animChanged;
+        qboolean    hidden;
+    } viewWeapon_t;
+
+    qboolean    CG_SpectatorEyesActive(void);
+    qboolean    CG_SpectatorEyesView(vec3_t origin, vec3_t angles);
+    void        CG_ToggleSpectatorEyes(void);
+    void        CG_PlaceSpectatorHands(refEntity_t *model);
+    void        CG_GetViewWeapon(viewWeapon_t *view);
+    int         CG_ViewClientNum(void);
+    void        CG_CalcEntityLerpPositions(centity_t *cent);
+    const char *CG_HeldWeaponName(int client, int *weaponClass);
 
     //
     // cg_specialfx.cpp

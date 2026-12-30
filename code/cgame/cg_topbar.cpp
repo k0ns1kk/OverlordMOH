@@ -116,6 +116,13 @@ static topPlayer_t *TB_Player(int client)
     return &tb.players[index];
 }
 
+int TB_PlayerKills(int client)
+{
+    const int index = TB_Find(client);
+
+    return index == -1 ? 0 : tb.players[index].kills;
+}
+
 void CG_TopBarNewMatch(void)
 {
     int i;
@@ -183,7 +190,7 @@ void CG_TopBarDeathText(int victim, const char *text)
     int    found  = -1;
     int    i;
 
-    if (!CG_TopBarEnabled() || victim == -1) {
+    if (victim == -1) {
         return;
     }
 
@@ -204,6 +211,11 @@ void CG_TopBarDeathText(int victim, const char *text)
                 break;
             }
         }
+    }
+
+    KF_Add(victim, found, text);
+    if (!CG_TopBarEnabled()) {
+        return;
     }
 
     if (found != -1) {

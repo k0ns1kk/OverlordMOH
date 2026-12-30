@@ -90,7 +90,7 @@ int CG_RoundBarBottom(void)
     if (CG_TopBarEnabled()) {
         return (int)(CG_TopBarBottom() * sbScale);
     }
-    return (int)(RB_BOTTOM * sbScale);
+    return (int)((CG_SpectatorHudShown() ? CG_SpectatorBarBottom() : RB_BOTTOM) * sbScale);
 }
 
 static qboolean RB_HasRounds(void)
@@ -141,6 +141,7 @@ static qboolean RB_NeedsScores(void)
 void CG_ResetRoundBar(void)
 {
     CG_ResetTopBar();
+    CG_ResetKillFeed();
     memset(&rb, 0, sizeof(rb));
     rb.startTime = cg.time;
 }
@@ -450,6 +451,10 @@ void CG_DrawRoundBar(void)
     }
 
     RB_Update();
+    if (CG_SpectatorHudShown()) {
+        // cg_spectator.cpp has its own
+        return;
+    }
     SB_BeginDraw();
     center = cgs.glconfig.vidWidth / sbScale * 0.5f;
 
@@ -480,6 +485,11 @@ void CG_DrawRoundBar(void)
     }
 
     cgi.R_SetColor(NULL);
+}
+
+int RB_TeamScore(int side)
+{
+    return rb.scoresKnown ? rb.teamScore[side] : -1;
 }
 
 int CG_RoundBarTeam(int clientNum)

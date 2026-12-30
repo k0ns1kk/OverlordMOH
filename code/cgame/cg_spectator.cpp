@@ -20,21 +20,21 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 ===========================================================================
 */
 // DESCRIPTION:
-// Spectator view: who is being followed, both teams with a number for each
-// player, and names over the players in sight.
+// Spectator view: both teams at the top with a number for each player, the kills,
+// who is being followed, and names over the players in sight.
 // The server only tells the health of the player that is followed, and changing
 // of player is only possible with the "use" button, one step at a time.
 
 #include "cg_modern_ui.h"
 #include "../client/keycodes.h"
 
-#define SP_LIST_Y      300.0f
-#define SP_LIST_MARGIN 22.0f
-#define SP_LIST_WIDTH  236.0f
-#define SP_LIST_BOTTOM 770.0f
-#define SP_CARD_WIDTH  420.0f
-#define SP_CARD_Y      806.0f
-#define SP_CARD_HEIGHT 78.0f
+#define SP_BAR_Y       8.0f
+#define SP_TILE_MAX    62.0f
+#define SP_CENTER_HALF 58.0f
+#define SP_BAR_BOTTOM  112.0f
+#define SP_CARD_WIDTH  620.0f
+#define SP_CARD_Y      818.0f
+#define SP_CARD_HEIGHT 72.0f
 #define SP_NAME_RANGE  4096.0f
 
 typedef struct {
@@ -56,8 +56,13 @@ static const vec4_t spWhite  = {0.95f, 0.95f, 0.93f, 1.0f};
 static const vec4_t spGray   = {0.74f, 0.73f, 0.70f, 1.0f};
 static const vec4_t spGold   = {0.98f, 0.80f, 0.36f, 1.0f};
 static const vec4_t spDead   = {0.55f, 0.52f, 0.50f, 0.85f};
-static const vec4_t spBack   = {0.03f, 0.035f, 0.04f, 0.66f};
-static const vec4_t spOwn    = {0.42f, 0.29f, 0.06f, 0.82f};
+static const vec4_t spBack   = {0.03f, 0.035f, 0.04f, 0.74f};
+static const vec4_t spOwnTile  = {0.36f, 0.27f, 0.09f, 0.92f};
+static const vec4_t spDeadTile = {0.05f, 0.05f, 0.05f, 0.70f};
+static const vec4_t spTile[2]  = {
+    {0.07f, 0.16f, 0.27f, 0.82f},
+    {0.29f, 0.09f, 0.09f, 0.82f}
+};
 static const vec4_t spTrack  = {1.0f, 1.0f, 1.0f, 0.16f};
 static const vec4_t spGood   = {0.36f, 0.78f, 0.20f, 1.0f};
 static const vec4_t spFair   = {0.92f, 0.74f, 0.15f, 1.0f};
@@ -272,6 +277,11 @@ qboolean CG_SpectatorKey(int key)
         return qfalse;
     }
 
+    if (key == K_MOUSE2) {
+        CG_ToggleSpectatorEyes();
+        return qtrue;
+    }
+
     SP_BuildList(&list);
     if (!list.count) {
         return qfalse;
@@ -300,92 +310,238 @@ static void SP_Box(float x, float y, float w, float h, const vec4_t color)
     cgi.R_DrawBox(x * sbScale, y * sbScale, w * sbScale, h * sbScale);
 }
 
-static void SP_HealthBar(float x, float y, float w, float h, int health)
+static const float *SP_HealthColor(int health)
 {
-    const float part = Q_clamp_float(health / 100.0f, 0.0f, 1.0f);
-
-    SP_Box(x, y, w, h, spTrack);
-    SP_Box(x, y, w * part, h, health > 60 ? spGood : health > 25 ? spFair : spBad);
+    return health > 60 ? spGood : health > 25 ? spFair : spBad;
 }
 
-static void SP_DrawLists(float screenWidth)
+static void SP_HealthBar(float x, float y, float w, float h, int health)
+{
+    SP_Box(x, y, w, h, spTrack);
+    SP_Box(x, y, w * Q_clamp_float(health / 100.0f, 0.0f, 1.0f), h, SP_HealthColor(health));
+}
+
+static void SP_TextRight(const sbFont_t *font, const char *text, float x, float y, float pixels, const vec4_t color)
+{
+    SB_Text(font, text, x - SB_TextWidth(font, text, pixels), y, pixels, SB_LEFT, color);
+}
+
+static void SP_ShadowText(const sbFont_t *font, const char *text, float x, float y, float pixels, const vec4_t color)
+{
+    SB_Text(font, text, x + 1.5f, y + 1.5f, pixels, SB_CENTER, spShadow);
+    SB_Text(font, text, x, y, pixels, SB_CENTER, color);
+}
+
+float CG_SpectatorBarBottom(void)
+{
+    return SP_BAR_BOTTOM;
+}
+
+// One player: picture, key, kills and name
+static void SP_DrawTile(int client, int number, float x, float size)
+{
+    const int      team  = CG_RoundBarTeam(client);
+    const int      side  = team - TEAM_ALLIES;
+    const qboolean dead  = CG_RoundBarDead(client);
+    const qboolean own   = (qboolean)(client == SP_Followed());
+    const float    part  = size / SP_TILE_MAX;
+    const float    inner = size - 5.0f;
+    const float    mid   = x + size * 0.5f;
+    const int      kills = SB_PlayerKills(client);
+
+    if (own) {
+        SP_Box(x, SP_BAR_Y - 2.5f, size, size, spGold);
+    }
+    SP_Box(x + 2.5f, SP_BAR_Y, inner, inner, own ? spOwnTile : dead ? spDeadTile : spTile[side]);
+    SB_PlayerIcon(team, dead, mid, SP_BAR_Y + inner * 0.54f, inner * 0.80f, dead ? spDead : spTeam[side]);
+    if (!own) {
+        SP_Box(x + 2.5f, SP_BAR_Y + inner - 3.0f, inner, 3.0f, dead ? spDead : spTeam[side]);
+    }
+
+    if (number && number <= 10) {
+        SB_Text(&sbTitle, va("%i", number % 10), x + 10.0f * part + 1.0f, SP_BAR_Y + 9.0f * part, 14.0f * part + 1.0f, SB_CENTER, dead ? spDead : spWhite);
+    }
+    if (kills > 0) {
+        const char *text = va("%i", kills);
+        const float left = x + size - 8.0f * part - SB_TextWidth(&sbTitle, text, 14.0f);
+
+        SB_Icon(SB_ART "craneo", left - 7.0f, SP_BAR_Y + 9.0f * part, 11.0f, spWhite);
+        SB_Text(&sbTitle, text, left, SP_BAR_Y + 9.0f * part, 14.0f, SB_LEFT, spWhite);
+    }
+    if (size > 44.0f) {
+        char  name[64];
+
+        Q_strncpyz(name, cg.clientinfo[client].name, sizeof(name));
+        while (name[0] && SB_TextWidth(&sbText, name, 14.0f) > size - 2.0f) {
+            name[strlen(name) - 1] = 0;
+        }
+        SP_ShadowText(&sbText, name, mid, SP_BAR_Y + size + 5.0f, 14.0f, dead ? spGray : own ? spGold : spWhite);
+    }
+}
+
+static void SP_DrawBar(float center)
 {
     spectatorList_t list;
-    int             total[2] = {0, 0};
-    int             row[2]   = {0, 0};
-    const int       followed = SP_Followed();
-    // below the messages, which do not change their size with the screen
-    const float     top = Q_max(SP_LIST_Y, 262.0f / sbScale);
-    int             i;
+    const int       own = SP_OwnTeam();
+    int             team, i, j, seconds;
 
     SP_BuildList(&list);
-    for (i = 0; i < list.count; i++) {
-        total[CG_RoundBarTeam(list.clients[i]) - TEAM_ALLIES]++;
-    }
+    for (team = TEAM_ALLIES; team <= TEAM_AXIS; team++) {
+        const int   side  = team - TEAM_ALLIES;
+        const float dir   = side ? 1.0f : -1.0f;
+        const int   score = RB_TeamScore(side);
+        int         total = 0, alive = 0, row = 0;
+        float       size, x;
 
-    for (i = 0; i < list.count; i++) {
-        const int      client = list.clients[i];
-        const int      team   = CG_RoundBarTeam(client);
-        const int      side   = team - TEAM_ALLIES;
-        const qboolean dead   = CG_RoundBarDead(client);
-        const qboolean own    = (qboolean)(client == followed);
-        const float    pitch  = Q_min(33.0f, (SP_LIST_BOTTOM - top) / total[side]);
-        const float    size   = pitch / 33.0f;
-        const float    x      = side ? screenWidth - SP_LIST_MARGIN - SP_LIST_WIDTH : SP_LIST_MARGIN;
-        const float    y      = top + pitch * row[side]++;
-        const float    middle = y + (pitch - 3.0f) * 0.5f;
-        const float   *color  = dead ? spDead : own ? spGold : spWhite;
-
-        SP_Box(x, y, SP_LIST_WIDTH, pitch - 3.0f, own ? spOwn : spBack);
-        SP_Box(side ? x + SP_LIST_WIDTH - 3.0f : x, y, 3.0f, pitch - 3.0f, dead ? spDead : spTeam[side]);
-        if (i < 10) {
-            SB_Text(&sbText, va("%i", (i + 1) % 10), x + 18.0f, middle, 18.0f * size, SB_CENTER, dead ? spDead : spGray);
+        for (i = 0; i < MAX_CLIENTS; i++) {
+            if (CG_RoundBarTeam(i) == team) {
+                total++;
+                alive += !CG_RoundBarDead(i);
+            }
         }
-        SB_PlayerIcon(team, dead, x + 44.0f, middle, 27.0f * size, dead ? spDead : spTeam[side]);
-        SB_TextFit(
-            &sbText, cg.clientinfo[client].name, x + 64.0f, middle, 18.0f * size, SP_LIST_WIDTH - 74.0f, color
-        );
+
+        // the compass is at the left
+        size = Q_min(SP_TILE_MAX, (center - SP_CENTER_HALF - 130.0f) / Q_max(total, 1));
+        x    = side ? center + SP_CENTER_HALF + 6.0f : center - SP_CENTER_HALF - 6.0f - size * total;
+        for (i = 0; i < MAX_CLIENTS; i++) {
+            int number = 0;
+
+            if (CG_RoundBarTeam(i) != team) {
+                continue;
+            }
+            for (j = 0; j < list.count; j++) {
+                if (list.clients[j] == i) {
+                    number = j + 1;
+                }
+            }
+            SP_DrawTile(i, own && own != team ? 0 : number, x + size * row++, size);
+        }
+
+        SP_Box(side ? center : center - SP_CENTER_HALF, SP_BAR_Y - 8.0f, SP_CENTER_HALF, 100.0f, spBack);
+        SB_Text(&sbTitle, score < 0 ? "-" : va("%i", score), center + dir * 29.0f, SP_BAR_Y + 49.0f, 32.0f, SB_CENTER, spTeam[side]);
+        SB_PlayerIcon(team, qfalse, center + dir * 29.0f - 10.0f, SP_BAR_Y + 78.0f, 17.0f, spTeam[side]);
+        SB_Text(&sbTitle, va("%i", alive), center + dir * 29.0f + 6.0f, SP_BAR_Y + 78.0f, 17.0f, SB_LEFT, spTeam[side]);
     }
+
+    if (cg.matchStartTime == -1 || !cgs.matchEndTime) {
+        SB_Text(&sbText, cg.matchStartTime == -1 ? "En espera" : "En juego", center, SP_BAR_Y + 15.0f, 18.0f, SB_CENTER, spWhite);
+    } else {
+        seconds = Q_max(0, (cgs.matchEndTime - cg.time) / 1000);
+        SB_Text(&sbTitle, va("%i:%02i", seconds / 60, seconds % 60), center, SP_BAR_Y + 15.0f, 32.0f, SB_CENTER, seconds < 30 ? spBad : spWhite);
+    }
+}
+
+static const char *SP_WeaponIcon(const char *name, int weaponClass)
+{
+    if (strstr(name, "Sniper")) {
+        return SB_ART "arma-mira";
+    }
+    if (!strcmp(name, "Shotgun")) {
+        return SB_ART "arma-escopeta";
+    }
+
+    switch (weaponClass) {
+    case WEAPON_CLASS_PISTOL:
+        return SB_ART "arma-pistola";
+    case WEAPON_CLASS_RIFLE:
+        return SB_ART "arma-fusil";
+    case WEAPON_CLASS_SMG:
+        return SB_ART "arma-subfusil";
+    case WEAPON_CLASS_MG:
+        return SB_ART "arma-ametralladora";
+    case WEAPON_CLASS_GRENADE:
+        return SB_ART "arma-granada";
+    case WEAPON_CLASS_HEAVY:
+        return SB_ART "arma-cohete";
+    }
+
+    return NULL;
+}
+
+static const char *SP_WeaponKind(const char *name, int weaponClass)
+{
+    if (strstr(name, "Sniper")) {
+        return "Francotirador";
+    }
+    if (!strcmp(name, "Shotgun")) {
+        return "Escopeta";
+    }
+
+    switch (weaponClass) {
+    case WEAPON_CLASS_PISTOL:
+        return "Pistola";
+    case WEAPON_CLASS_RIFLE:
+        return "Fusil";
+    case WEAPON_CLASS_SMG:
+        return "Subfusil";
+    case WEAPON_CLASS_MG:
+        return "Ametralladora";
+    case WEAPON_CLASS_GRENADE:
+        return "Granada";
+    }
+
+    return "Lanzacohetes";
 }
 
 static void SP_DrawCard(float center)
 {
     const int   followed = SP_Followed();
-    const float x        = center - SP_CARD_WIDTH * 0.5f;
-    const char *hint;
+    const float left     = center - SP_CARD_WIDTH * 0.5f;
+    const float right    = center + SP_CARD_WIDTH * 0.5f;
+    const float middle   = SP_CARD_Y + SP_CARD_HEIGHT * 0.5f;
+    char        hint[256];
 
     if (followed != -1) {
-        const int     health = cg.snap->ps.stats[STAT_INFOCLIENT_HEALTH];
-        const int     team   = CG_RoundBarEnabled() ? CG_RoundBarTeam(followed) : cg.clientinfo[followed].team;
-        const float  *color  = team == TEAM_ALLIES ? spTeam[0] : team == TEAM_AXIS ? spTeam[1] : spWhite;
+        const int    health = cg.snap->ps.stats[STAT_INFOCLIENT_HEALTH];
+        const int    team   = CG_RoundBarEnabled() ? CG_RoundBarTeam(followed) : cg.clientinfo[followed].team;
+        const float *color  = team == TEAM_ALLIES ? spTeam[0] : team == TEAM_AXIS ? spTeam[1] : spGold;
+        int          weaponClass;
+        const char  *weapon = CG_HeldWeaponName(followed, &weaponClass);
+        const char  *icon   = SP_WeaponIcon(weapon, weaponClass);
 
-        SP_Box(x, SP_CARD_Y, SP_CARD_WIDTH, SP_CARD_HEIGHT, spBack);
-        SP_Box(x, SP_CARD_Y, SP_CARD_WIDTH, 2.0f, color);
-        SB_PlayerIcon(team, qfalse, x + 42.0f, SP_CARD_Y + 40.0f, 56.0f, color);
-        SB_TextFit(
-            &sbTitle,
-            cg.clientinfo[followed].name,
-            x + 82.0f,
-            SP_CARD_Y + 27.0f,
-            27.0f,
-            SP_CARD_WIDTH - 100.0f,
-            spWhite
-        );
-        SP_HealthBar(x + 82.0f, SP_CARD_Y + 51.0f, SP_CARD_WIDTH - 152.0f, 11.0f, health);
-        SB_Text(&sbTitle, va("%i", health), x + SP_CARD_WIDTH - 36.0f, SP_CARD_Y + 56.0f, 24.0f, SB_CENTER, spWhite);
+        SP_Box(left, SP_CARD_Y, SP_CARD_WIDTH, SP_CARD_HEIGHT, spBack);
+        SP_Box(left, SP_CARD_Y, 4.0f, SP_CARD_HEIGHT, color);
+        SP_Box(right - 4.0f, SP_CARD_Y, 4.0f, SP_CARD_HEIGHT, color);
+
+        SB_TextFit(&sbTitle, cg.clientinfo[followed].name, left + 22.0f, middle - 13.0f, 26.0f, SP_CARD_WIDTH * 0.5f - 90.0f, color);
+        SB_Text(&sbText, va("Kills: %i", CG_TopBarEnabled() ? TB_PlayerKills(followed) : SB_PlayerKills(followed)), left + 22.0f, middle + 17.0f, 18.0f, SB_LEFT, spGray);
+        if (weapon[0]) {
+            SP_TextRight(&sbTitle, weapon, right - 22.0f, middle - 13.0f, 21.0f, spWhite);
+            SP_TextRight(&sbText, SP_WeaponKind(weapon, weaponClass), right - 22.0f, middle + 17.0f, 18.0f, spGray);
+        }
+
+        SB_Icon(SB_ART "retrato", center, middle - 8.0f, 104.0f, color);
+        SB_PlayerIcon(team, qfalse, center, middle - 9.0f, 68.0f, color);
+
+        // At the sides, as big as in any modern game
+        SB_Icon(SB_ART "vida", left - 172.0f, middle - 6.0f, 28.0f, SP_HealthColor(health));
+        SB_Text(&sbTitle, va("%i", health), left - 148.0f, middle - 6.0f, 50.0f, SB_LEFT, SP_HealthColor(health));
+        SP_HealthBar(left - 186.0f, middle + 25.0f, 150.0f, 7.0f, health);
+        if (icon) {
+            SB_Pic(icon, right + 32.0f, middle - 43.0f, 168.0f, 84.0f, spShadow);
+            SB_Pic(icon, right + 30.0f, middle - 45.0f, 168.0f, 84.0f, spWhite);
+        }
     }
 
     if (CG_RoundBarEnabled()) {
-        hint = followed != -1 && !SP_OwnTeam() ? "N\xFAmeros o rueda: elegir jugador     Saltar: c\xE1mara libre"
-                                              : "N\xFAmeros o rueda: elegir jugador";
+        Q_strncpyz(hint, "Rueda o n\xFAmeros: elegir jugador", sizeof(hint));
     } else {
         int key1, key2;
 
         cgi.Key_GetKeysForCommand("+use", &key1, &key2);
-        hint = va("%s: seguir a otro jugador", cgi.Key_KeynumToBindString(key1));
+        Com_sprintf(hint, sizeof(hint), "%s: seguir a otro jugador", cgi.Key_KeynumToBindString(key1));
     }
-    SB_Text(&sbText, hint, center + 1.0f, SP_CARD_Y + SP_CARD_HEIGHT + 20.0f, 17.0f, SB_CENTER, spShadow);
-    SB_Text(&sbText, hint, center, SP_CARD_Y + SP_CARD_HEIGHT + 19.0f, 17.0f, SB_CENTER, spGray);
+    if (followed != -1) {
+        Q_strcat(
+            hint,
+            sizeof(hint),
+            CG_SpectatorEyesActive() ? "      Clic derecho: ver desde atr\xE1s" : "      Clic derecho: ver por sus ojos"
+        );
+        if (!SP_OwnTeam()) {
+            Q_strcat(hint, sizeof(hint), "      Saltar: c\xE1mara libre");
+        }
+    }
+    SP_ShadowText(&sbText, hint, center, SP_CARD_Y + SP_CARD_HEIGHT + 22.0f, 17.0f, spGray);
 }
 
 // Only for who does not play, and only over the players that are in sight
@@ -445,18 +601,27 @@ static void SP_DrawNames(void)
     }
 }
 
+qboolean CG_SpectatorHudShown(void)
+{
+    return (qboolean)(CG_SpectatorHudActive() && !cg.showScores
+                      && !(cg.snap->ps.pm_flags & (PMF_NO_HUD | PMF_INTERMISSION)));
+}
+
 void CG_DrawSpectatorHud(void)
 {
     float screenWidth;
 
-    if (!CG_SpectatorHudActive() || cg.showScores || (cg.snap->ps.pm_flags & (PMF_NO_HUD | PMF_INTERMISSION))) {
+    if (!CG_SpectatorHudShown()) {
         return;
     }
 
     SB_BeginDraw();
     screenWidth = cgs.glconfig.vidWidth / sbScale;
     SP_DrawNames();
-    SP_DrawLists(screenWidth);
+    if (CG_RoundBarEnabled()) {
+        SP_DrawBar(screenWidth * 0.5f);
+    }
+    KF_Draw(screenWidth - 18.0f, SP_BAR_BOTTOM + 14.0f, SP_Followed());
     SP_DrawCard(screenWidth * 0.5f);
     cgi.R_SetColor(NULL);
 }

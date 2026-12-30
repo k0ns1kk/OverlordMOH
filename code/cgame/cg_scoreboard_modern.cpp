@@ -140,6 +140,19 @@ void SB_Pic(const char *name, float x, float y, float w, float h, const vec4_t c
     }
 }
 
+int SB_PlayerKills(int client)
+{
+    int i;
+
+    for (i = 0; i < sb.numRows; i++) {
+        if (sb.rows[i].clientNum == client) {
+            return sb.rows[i].kills;
+        }
+    }
+
+    return 0;
+}
+
 // Square image from its center
 void SB_Icon(const char *name, float x, float y, float size, const vec4_t color)
 {

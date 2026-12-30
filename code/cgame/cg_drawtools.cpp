@@ -1413,7 +1413,9 @@ void CG_DrawCrosshair()
         return;
     }
 
-    if (!cg.snap->ps.stats[STAT_CROSSHAIR]
+    // the followed player has one too
+    const qboolean hasCrosshair = (qboolean)(cg.snap->ps.stats[STAT_CROSSHAIR] || CG_SpectatorEyesActive());
+    if (!hasCrosshair
         && (!cg.snap->ps.stats[STAT_INZOOM] || cg.snap->ps.stats[STAT_INZOOM] > 30)) {
         return;
     }
@@ -1447,23 +1449,23 @@ void CG_DrawCrosshair()
             if (((myFlags & EF_ALLIES) && (friendEnt->currentState.eFlags & EF_ALLIES))
                 || ((myFlags & EF_AXIS) && (friendEnt->currentState.eFlags & EF_AXIS))) {
                 // friend
-                if (cg.snap->ps.stats[STAT_CROSSHAIR]) {
+                if (hasCrosshair) {
                     shader = cgi.R_RegisterShaderNoMip(cg_crosshair_friend->string);
                 }
             } else {
                 // enemy
-                if (cg.snap->ps.stats[STAT_CROSSHAIR]) {
+                if (hasCrosshair) {
                     shader = cgi.R_RegisterShaderNoMip(cg_crosshair->string);
                 }
             }
         } else {
-            if (cg.snap->ps.stats[STAT_CROSSHAIR]) {
+            if (hasCrosshair) {
                 shader = cgi.R_RegisterShaderNoMip(cg_crosshair->string);
             }
         }
     } else {
         // FFA
-        if (cg.snap->ps.stats[STAT_CROSSHAIR]) {
+        if (hasCrosshair) {
             shader = cgi.R_RegisterShaderNoMip(cg_crosshair->string);
         }
     }

@@ -67,7 +67,7 @@ void CG_PlayerTeamIcon(refEntity_t *pModel, entityState_t *pPlayerState)
         }
     }
 
-    if (pPlayerState->number == cg.snap->ps.clientNum) {
+    if (pPlayerState->number == CG_ViewClientNum()) {
         return;
     }
 
@@ -1009,13 +1009,15 @@ void CG_ModelAnim(centity_t *cent, qboolean bDoShaderTime)
     const char    *szTagName;
     int            iAnimFlags;
     qboolean       bThirdPerson = qfalse;
+    const int      viewClient = CG_ViewClientNum();
+    const qboolean bSpectatorEyes = CG_SpectatorEyesActive();
 
     s1 = &cent->currentState;
 
     bThirdPerson |= cg_3rd_person->integer ? qtrue : qfalse;
     // Fixed in OPM
     //  Draw world model body when in camera
-    bThirdPerson |= (cg.snap->ps.pm_flags & PMF_CAMERA_VIEW && !(cg.snap->ps.pm_flags & PMF_TURRET));
+    bThirdPerson |= (cg.snap->ps.pm_flags & PMF_CAMERA_VIEW && !(cg.snap->ps.pm_flags & PMF_TURRET) && !bSpectatorEyes);
 
     if ((cg.snap->ps.pm_flags & PMF_INTERMISSION) && s1->number == cg.snap->ps.clientNum && !bThirdPerson) {
         // Don't render the first-person model during intermission
@@ -1080,7 +1082,7 @@ void CG_ModelAnim(centity_t *cent, qboolean bDoShaderTime)
     VectorSubtract(vMins, vMaxs, vTmp);
     model.radius = VectorLength(vTmp) * 0.5;
 
-    if (s1->number == cg.snap->ps.clientNum) {
+    if (s1->number == viewClient) {
         if (!bThirdPerson) {
             PmoveAdjustAngleSettings_Client(
                 cg.refdefViewAngles, cent->lerpAngles, &cg.predicted_player_state, &cent->currentState
@@ -1144,7 +1146,7 @@ void CG_ModelAnim(centity_t *cent, qboolean bDoShaderTime)
     model.hOldModel = 0;
     model.tiki      = cgi.R_Model_GetHandle(cgs.model_draw[s1->modelindex]);
 
-    if (s1->number != cg.snap->ps.clientNum && (s1->eType == ET_PLAYER || (s1->eFlags & EF_DEAD))) {
+    if (s1->number != viewClient && (s1->eType == ET_PLAYER || (s1->eFlags & EF_DEAD))) {
         if (cg_forceModel->integer && cg_forceModelAllowed) {
             //CG_UpdateForceModels();
 
@@ -1207,7 +1209,7 @@ void CG_ModelAnim(centity_t *cent, qboolean bDoShaderTime)
             return;
         }
 
-        if (s1->parent != cg.snap->ps.clientNum || bThirdPerson) {
+        if (s1->parent != viewClient || bThirdPerson) {
             // attach the model to the world model
 
             // Fixed in OPM
@@ -1289,7 +1291,7 @@ void CG_ModelAnim(centity_t *cent, qboolean bDoShaderTime)
     // set surfaces
     memcpy(model.surfaces, s1->surfaces, MAX_MODEL_SURFACES);
 
-    if (!(s1->renderfx & RF_ALWAYSDRAW) && s1->parent != ENTITYNUM_NONE && s1->parent == cg.snap->ps.clientNum
+    if (!(s1->renderfx & RF_ALWAYSDRAW) && s1->parent != ENTITYNUM_NONE && s1->parent == viewClient
         && ((!cg_drawviewmodel->integer && !bThirdPerson) || cg.snap->ps.stats[STAT_INZOOM])) {
         // hide all surfaces while zooming or if the viewmodel shouldn't be shown
         for (i = 0; i < MAX_MODEL_SURFACES; i++) {
@@ -1374,7 +1376,7 @@ void CG_ModelAnim(centity_t *cent, qboolean bDoShaderTime)
         CG_PlayerTeamIcon(&model, &cent->currentState);
     }
 
-    if (s1->number == cg.snap->ps.clientNum) {
+    if (s1->number == viewClient) {
         if ((!cg.bFPSModelLastFrame && !bThirdPerson) || (cg.bFPSModelLastFrame && bThirdPerson)) {
             // reset the animations when toggling 3rd person
             for (i = 0; i < MAX_FRAMEINFOS; i++) {
@@ -1388,7 +1390,7 @@ void CG_ModelAnim(centity_t *cent, qboolean bDoShaderTime)
         }
 
         // player footsteps, walking/falling
-        if (cg.bFPSOnGround != cg.predicted_player_state.walking) {
+        if (!bSpectatorEyes && cg.bFPSOnGround != cg.predicted_player_state.walking) {
             cg.bFPSOnGround = cg.predicted_player_state.walking;
             if (cg.predicted_player_state.walking) {
                 CG_LandingSound(cent, &model, 1.0, 1);
@@ -1403,6 +1405,7 @@ void CG_ModelAnim(centity_t *cent, qboolean bDoShaderTime)
 
         if (!bThirdPerson) {
             // first person view
+            viewWeapon_t viewWeapon;
 
             if (!(cg.predicted_player_state.pm_flags & PMF_CAMERA_VIEW)
                 && (cg.snap->ps.stats[STAT_HEALTH] <= 0 || cg_animationviewmodel->integer)) {
@@ -1451,12 +1454,13 @@ void CG_ModelAnim(centity_t *cent, qboolean bDoShaderTime)
             model.hModel = cg.hPlayerFPSModelHandle;
             memset(model.surfaces, 0, sizeof(model.surfaces));
 
+            CG_GetViewWeapon(&viewWeapon);
             CG_ViewModelAnimation(&model);
             model.renderfx |= RF_FRAMELERP;
             cgi.ForceUpdatePose(&model);
 
             if ((cent->currentState.eFlags & EF_UNARMED) || cg_drawviewmodel->integer <= 1
-                || cg.snap->ps.stats[STAT_INZOOM] || cg.snap->ps.stats[STAT_HEALTH] <= 0) {
+                || viewWeapon.hidden) {
                 // unarmed or zooming, hide the arms
                 for (i = 0; i < MAX_MODEL_SURFACES; i++) {
                     model.surfaces[i] |= MDL_SURFACE_NODRAW;
@@ -1465,12 +1469,8 @@ void CG_ModelAnim(centity_t *cent, qboolean bDoShaderTime)
                 // show/hide the garand hand depending if it's a rifle or not
                 // so the hand can hold the rifle correctly
 
-                const char *weaponstring = "";
+                const char *weaponstring = viewWeapon.name;
                 int         iSurfaceNum;
-
-                if (cg.snap->ps.activeItems[1] >= 0) {
-                    weaponstring = CG_ConfigString(CS_WEAPONS + cg.snap->ps.activeItems[1]);
-                }
 
                 if (!Q_stricmp(weaponstring, "M1 Garand") || !Q_stricmp(weaponstring, "Springfield '03 Sniper")
                     || !Q_stricmp(weaponstring, "Mauser KAR 98K") || !Q_stricmp(weaponstring, "KAR98 - Sniper")) {
@@ -1511,6 +1511,10 @@ void CG_ModelAnim(centity_t *cent, qboolean bDoShaderTime)
                 }
 
                 AnglesToAxis(cg.refdefViewAngles, cg.refdef.viewaxis);
+            }
+
+            if (bSpectatorEyes) {
+                CG_PlaceSpectatorHands(&model);
             }
 
             model.renderfx &= ~(RF_FIRST_PERSON | RF_THIRD_PERSON);

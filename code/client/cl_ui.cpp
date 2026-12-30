@@ -171,6 +171,11 @@ static int UI_TopLayerBottom(void)
     return cge && clc.state == CA_ACTIVE ? cge->CG_TopLayerBottom() : 0;
 }
 
+static bool UI_CgameReplacesHud(void)
+{
+    return cge && clc.state == CA_ACTIVE && cge->CG_ReplacesHud();
+}
+
 class ConsoleHider : public Listener
 {
 public:
@@ -1380,7 +1385,9 @@ void UI_PrintConsole(const char *msg)
             }
             */
 
-            if (bDMMessage || bDeathMessage) {
+            if (bDeathMessage && UI_CgameReplacesHud()) {
+                bPrintedDMBox = qtrue;
+            } else if (bDMMessage || bDeathMessage) {
                 dmbox->Print(msg);
                 bPrintedDMBox = qtrue;
             }
@@ -2407,6 +2414,17 @@ void UI_Update(void)
         } else {
             scoreboard_menu->ForceHide();
         }
+    }
+
+    // the spectator view has its own
+    if (UI_CgameReplacesHud()) {
+        if (hud_health) {
+            hud_health->ForceHide();
+        }
+        if (hud_ammo) {
+            hud_ammo->ForceHide();
+        }
+        UI_HideHudList();
     }
 
     // the messages go below the bar at the top

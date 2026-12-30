@@ -691,6 +691,8 @@ static int CG_CalcViewValues(void)
             VectorAdd(cg.refdef.vieworg, vOrg, cg.refdef.vieworg);
         }
 
+        CG_SpectatorEyesView(cg.refdef.vieworg, cg.refdefViewAngles);
+
         // copy view values
         VectorCopy(cg.refdef.vieworg, cg.currentViewPos);
         VectorCopy(cg.refdefViewAngles, cg.currentViewAngles);
