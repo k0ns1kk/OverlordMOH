@@ -43,6 +43,17 @@ if (CMAKE_HOST_SYSTEM_NAME MATCHES "Darwin")
     endif()
 endif()
 
+# Allows building without Flex/Bison when the parser sources were generated elsewhere
+option(USE_PREGENERATED_PARSER "Use the parser sources already present in code/parser/generated" OFF)
+
+if (USE_PREGENERATED_PARSER)
+	set(PREGENERATED_PARSER_SOURCES
+		"${CMAKE_SOURCE_DIR}/code/parser/generated/yyLexer.cpp"
+		"${CMAKE_SOURCE_DIR}/code/parser/generated/yyParser.cpp"
+	)
+	set_source_files_properties(${PREGENERATED_PARSER_SOURCES} PROPERTIES GENERATED TRUE)
+	target_sources(fgame PRIVATE ${PREGENERATED_PARSER_SOURCES})
+else()
 find_package(BISON 3 REQUIRED)
 find_package(FLEX REQUIRED)
 
@@ -56,6 +67,7 @@ endif()
 
 if (FLEX_FOUND AND BISON_FOUND)
 	add_flex_bison_dependency(fgame-lexer fgame-parser)
+endif()
 endif()
 
 # Recast navigation
