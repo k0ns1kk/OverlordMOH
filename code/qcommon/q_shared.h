@@ -81,8 +81,10 @@ extern "C" {
 #define HOMEPATH_NAME_WIN		"openmohaa"
 #define HOMEPATH_NAME_MACOSX	HOMEPATH_NAME_WIN
 
-#define CLIENT_WINDOW_TITLE		PRODUCT_NAME
-#define CLIENT_WINDOW_MIN_TITLE PRODUCT_NAME
+// Name that the player sees, in the menu and in the window. Only here
+#define CLIENT_NAME				"OverlordMOH"
+#define CLIENT_WINDOW_TITLE		CLIENT_NAME
+#define CLIENT_WINDOW_MIN_TITLE CLIENT_NAME
     
 #define MAX_MASTER_SERVERS      5	// number of supported master servers
 

@@ -543,8 +543,7 @@ void UIMainPanel::Draw(void)
     if (!m_original) {
         UI_DrawMenuBackground();
 
-        Ovl_Text("Cliente de la", MENU_X, 150.0f, 34.0f, 0.0f, menuCream);
-        Ovl_Text("COMUNIDAD", MENU_X - 3.0f, 200.0f, 66.0f, 0.0f, menuWhite, qtrue);
+        Ovl_Text(CLIENT_NAME, MENU_X - 3.0f, 190.0f, 70.0f, 0.0f, menuWhite, qtrue);
         Ovl_Box(MENU_X, 252.0f, 74.0f, 4.0f, menuGold);
     }
 
