@@ -499,9 +499,9 @@ void CG_DrawRoundBar(void)
                 SB_CENTER,
                 rbWhite
             );
-            SB_Text(&sbText, label, center, RB_TOP + 47.0f, 17.0f, SB_CENTER, rbGray);
+            SB_Text(&sbText, label, center, RB_TOP + 47.0f, RB_HasRounds() && cgs.fraglimit ? 14.0f : 17.0f, SB_CENTER, rbGray);
         } else {
-            SB_Text(&sbText, label, center, RB_TOP + 31.0f, 18.0f, SB_CENTER, rbWhite);
+            SB_Text(&sbText, label, center, RB_TOP + 31.0f, RB_HasRounds() && cgs.fraglimit ? 14.0f : 18.0f, SB_CENTER, rbWhite);
         }
     }
 
