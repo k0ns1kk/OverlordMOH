@@ -79,7 +79,8 @@ static const vec4_t sbWhite  = {0.94f, 0.94f, 0.91f, 1.0f};
 static const vec4_t sbCream  = {0.91f, 0.86f, 0.77f, 1.0f};
 static const vec4_t sbGray   = {0.72f, 0.70f, 0.66f, 1.0f};
 static const vec4_t sbDead   = {0.56f, 0.47f, 0.45f, 1.0f};
-static const vec4_t sbSkull  = {0.93f, 0.24f, 0.19f, 1.0f};
+static const vec4_t sbAlliesIcon = {0.62f, 0.82f, 1.0f, 1.0f};
+static const vec4_t sbAxisIcon = {1.0f, 0.60f, 0.56f, 1.0f};
 static const vec4_t sbShade  = {0.0f, 0.0f, 0.0f, 0.50f};
 static const vec4_t sbOwnDead = {0.62f, 0.55f, 0.50f, 0.60f};
 static const vec4_t sbLine   = {0.50f, 0.45f, 0.36f, 0.55f};
@@ -435,7 +436,18 @@ static void SB_DrawPing(const char *ping, float x, float y, float size, qboolean
     }
 }
 
-static void SB_DrawRow(const sbRow_t *row, float x, float y, float h)
+// Helmet of the side, crossed out when dead
+void SB_PlayerIcon(int team, qboolean dead, float x, float y, float size, const float *color)
+{
+    static const vec4_t cross = {0.96f, 0.95f, 0.92f, 1.0f};
+
+    SB_Icon(team == TEAM_AXIS ? SB_ART "casco-eje" : SB_ART "casco-aliado", x, y, size, color);
+    if (dead) {
+        SB_Icon(SB_ART "tachado", x, y, size * 0.76f, cross);
+    }
+}
+
+static void SB_DrawRow(const sbRow_t *row, int team, float x, float y, float h)
 {
     const qboolean own    = (qboolean)(cg.snap && row->clientNum == cg.snap->ps.clientNum);
     const float   *color  = row->dead ? sbDead : sbWhite;
@@ -455,11 +467,9 @@ static void SB_DrawRow(const sbRow_t *row, float x, float y, float h)
         }
     }
 
-    if (row->dead) {
-        SB_Icon(SB_ART "craneo", x + SB_COL_ICON, middle, 25.0f * size, sbSkull);
-    } else {
-        SB_Icon(SB_ART "soldado", x + SB_COL_ICON, middle, 27.0f * size, sbOpaque);
-    }
+    SB_PlayerIcon(
+        team, row->dead, x + SB_COL_ICON, middle, 30.0f * size, row->dead ? sbDead : team == TEAM_AXIS ? sbAxisIcon : team == TEAM_ALLIES ? sbAlliesIcon : sbCream
+    );
     SB_TextFit(
         &sbText,
         cg.clientinfo[row->clientNum].name,
@@ -543,7 +553,7 @@ static void SB_DrawTeam(int team, float x, float y, float rowHeight, qboolean co
     rowY = y + SB_TEAM_HEADER;
     for (i = 0; i < sb.numRows; i++) {
         if (SB_InTeam(&sb.rows[i], team)) {
-            SB_DrawRow(&sb.rows[i], x, rowY, rowHeight);
+            SB_DrawRow(&sb.rows[i], team, x, rowY, rowHeight);
             rowY += rowHeight;
         }
     }

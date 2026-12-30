@@ -30,6 +30,7 @@ void  SB_BeginDraw(void);
 void  SB_Part(float x, float y, float w, float h, float s1, float t1, float s2, float t2, qhandle_t shader);
 void  SB_Pic(const char *name, float x, float y, float w, float h, const vec4_t color);
 void  SB_Icon(const char *name, float x, float y, float size, const vec4_t color);
+void  SB_PlayerIcon(int team, qboolean dead, float x, float y, float size, const float *color);
 float SB_TextWidth(const sbFont_t *font, const char *text, float pixels);
 void  SB_Text(
      const sbFont_t *font, const char *text, float x, float y, float pixels, sbAlign_t align, const vec4_t color

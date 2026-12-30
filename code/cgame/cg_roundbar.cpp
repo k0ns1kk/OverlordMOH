@@ -61,8 +61,8 @@ static const vec4_t rbAlive[2] = {
     {0.97f, 0.50f, 0.47f, 1.0f}
 };
 static const vec4_t rbDead[2] = {
-    {0.62f, 0.80f, 0.97f, 0.20f},
-    {0.97f, 0.50f, 0.47f, 0.20f}
+    {0.62f, 0.80f, 0.97f, 0.42f},
+    {0.97f, 0.50f, 0.47f, 0.42f}
 };
 
 qboolean CG_RoundBarEnabled(void)
@@ -325,13 +325,10 @@ static void RB_DrawIcons(int team, float x, float y)
 
     for (i = 0; i < MAX_CLIENTS; i++) {
         if (rb.team[i] == team) {
-            SB_Icon(
-                SB_ART "jugador",
-                x + pitch * (count % columns + 0.5f),
-                rows > 1 ? y - 7.0f + 14.0f * (count / columns) : y,
-                size,
-                rb.dead[i] ? rbDead[side] : rbAlive[side]
-            );
+            const float iconX = x + pitch * (count % columns + 0.5f);
+            const float iconY = rows > 1 ? y - 7.0f + 14.0f * (count / columns) : y;
+
+            SB_PlayerIcon(team, rb.dead[i], iconX, iconY, size, rb.dead[i] ? rbDead[side] : rbAlive[side]);
             count++;
         }
     }
