@@ -43,10 +43,9 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define SB_COL_ARROW 27.0f
 #define SB_COL_ICON  74.0f
 #define SB_COL_NAME  114.0f
-#define SB_COL_PING  647.0f
-#define SB_COL_TIME  772.0f
-#define SB_COL_KILLS 898.0f
-#define SB_COL_TOTAL 1006.0f
+#define SB_COL_KILLS 690.0f
+#define SB_COL_TOTAL 826.0f
+#define SB_COL_PING  966.0f
 
 
 typedef struct {
@@ -467,20 +466,26 @@ static void SB_DrawRow(const sbRow_t *row, float x, float y, float h)
         x + SB_COL_NAME,
         middle,
         pixels,
-        SB_COL_PING - SB_COL_NAME - 40.0f,
+        SB_COL_KILLS - SB_COL_NAME - 40.0f,
         color
     );
-    SB_DrawPing(row->ping, x + SB_COL_PING, middle, size, row->dead);
-    SB_Text(&sbText, row->time, x + SB_COL_TIME, middle, pixels, SB_CENTER, color);
     SB_Text(&sbText, va("%i", row->kills), x + SB_COL_KILLS, middle, pixels, SB_CENTER, color);
     SB_Text(&sbText, va("%i", row->total), x + SB_COL_TOTAL, middle, pixels, SB_CENTER, color);
+    SB_DrawPing(row->ping, x + SB_COL_PING - 32.0f, middle, size, row->dead);
+    // Bots have no ping, the server sends a word
+    SB_Text(
+        &sbText,
+        isdigit((unsigned char)row->ping[0]) ? va("%s ms", row->ping) : row->ping,
+        x + SB_COL_PING - 12.0f,
+        middle,
+        pixels,
+        SB_LEFT,
+        color
+    );
 }
 
 static void SB_DrawColumnNames(float x, float y)
 {
-    SB_Text(&sbText, "Ping", x + SB_COL_PING - 8.0f, y, 19.0f, SB_CENTER, sbWhite);
-    SB_Icon(SB_ART "reloj", x + SB_COL_TIME - 36.0f, y, 20.0f, sbWhite);
-    SB_Text(&sbText, "Tiempo", x + SB_COL_TIME - 16.0f, y, 19.0f, SB_LEFT, sbWhite);
     SB_Icon(SB_ART "craneo", x + SB_COL_KILLS - 27.0f, y, 21.0f, sbWhite);
     SB_Text(&sbText, "Kills", x + SB_COL_KILLS - 8.0f, y, 19.0f, SB_LEFT, sbWhite);
     if (cgs.gametype > GT_TEAM) {
@@ -489,6 +494,7 @@ static void SB_DrawColumnNames(float x, float y)
     } else {
         SB_Text(&sbText, "Muertes", x + SB_COL_TOTAL, y, 19.0f, SB_CENTER, sbWhite);
     }
+    SB_Text(&sbText, "Ping", x + SB_COL_PING, y, 19.0f, SB_CENTER, sbWhite);
 }
 
 static void SB_DrawTeam(int team, float x, float y, float rowHeight, qboolean columnNames)
