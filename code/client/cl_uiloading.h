@@ -28,6 +28,9 @@ void Loading_End(void);
 // Not while the renderer forgets its shaders
 qboolean Loading_CanDraw(void);
 
+// What the team has to do in the objective mode, empty when it is not known
+const char *UI_TeamObjective(qboolean allies);
+
 // Covers the original loading and connection screens in multiplayer
 // false when they are left as they are
 qboolean UI_DrawLoading(qboolean loading);

@@ -40,6 +40,8 @@ void Ovl_TestEscape_f(void);
 void Ovl_TestType_f(void);
 void Ovl_TestMouse(void);
 
+// Returns the middle of the line after the last one
+float Ovl_TextWrap(const char *text, float x, float y, float pixels, float room, float step, const vec4_t color);
 // Cuts the text that does not fit
 void Ovl_TextFit(const char *text, float x, float y, float pixels, float room, const vec4_t color);
 

@@ -114,7 +114,8 @@ void CL_Draw3DModel(
     vec3_t    offset,
     vec3_t    angle,
     vec3_t    color,
-    str       anim
+    str       anim,
+    const char *hiddenSurfaces = NULL // the ones whose name begins with this
 );
 
 void     UI_DoInventory(qboolean activate_mouse);

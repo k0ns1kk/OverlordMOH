@@ -101,6 +101,46 @@ float Ovl_TextWidth(const char *text, float pixels, qboolean title)
     return font ? UI_FontStringWidth(font, text, -1) * pixels / (title ? 14.5f : 10.5f) : 0.0f;
 }
 
+float Ovl_TextWrap(const char *text, float x, float y, float pixels, float room, float step, const vec4_t color)
+{
+    char line[256];
+    int  length = 0;
+
+    line[0] = 0;
+    while (*text) {
+        const char *end = text;
+        int         word;
+
+        while (*end && *end != ' ') {
+            end++;
+        }
+        word = Q_min((int)(end - text), (int)sizeof(line) - 2 - length);
+        Com_Memcpy(line + length, text, word);
+        line[length + word] = 0;
+
+        if (length && Ovl_TextWidth(line, pixels) > room) {
+            line[length] = 0;
+            Ovl_Text(line, x, y, pixels, 0.0f, color);
+            y += step;
+            length = 0;
+            continue;
+        }
+
+        length += word;
+        line[length++] = ' ';
+        line[length]   = 0;
+        text           = *end ? end + 1 : end;
+        if (length > (int)sizeof(line) - 3) {
+            break;
+        }
+    }
+    if (length) {
+        Ovl_Text(line, x, y, pixels, 0.0f, color);
+        y += step;
+    }
+    return y;
+}
+
 void Ovl_TextFit(const char *text, float x, float y, float pixels, float room, const vec4_t color)
 {
     char shown[128];

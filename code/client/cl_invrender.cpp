@@ -68,7 +68,8 @@ void CL_Draw3DModel(
     vec3_t    offset,
     vec3_t    angle,
     vec3_t    color,
-    str       anim
+    str       anim,
+    const char *hiddenSurfaces
 )
 {
     refdef_t    inv_refdef {};
@@ -99,6 +100,14 @@ void CL_Draw3DModel(
     ent.tiki = re.R_Model_GetHandle(model);
     if (!ent.tiki) {
         return;
+    }
+
+    if (hiddenSurfaces) {
+        for (int i = 0; i < ent.tiki->num_surfaces && i < MAX_MODEL_SURFACES; i++) {
+            if (!Q_stricmpn(ent.tiki->surfaces[i].name, hiddenSurfaces, strlen(hiddenSurfaces))) {
+                ent.surfaces[i] |= MDL_SURFACE_NODRAW;
+            }
+        }
     }
 
     if (anim.length()) {

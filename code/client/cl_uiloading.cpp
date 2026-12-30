@@ -327,6 +327,18 @@ static const char *Loading_ServerObjective(const char *team)
     return out;
 }
 
+const char *UI_TeamObjective(qboolean allies)
+{
+    Q_strncpyz(loadMap, Loading_ServerValue("mapname", "mapname"), sizeof(loadMap));
+
+    const int map = Loading_FindMap();
+
+    if (map >= 0 && loadMaps[map].allies) {
+        return allies ? loadMaps[map].allies : loadMaps[map].axis;
+    }
+    return Loading_ServerObjective(allies ? "allied" : "axis");
+}
+
 static const char *Loading_ModeHelp(int gametype)
 {
     switch (gametype) {
