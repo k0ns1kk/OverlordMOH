@@ -37,6 +37,8 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "cl_uiselect.h"
 #include "cl_uihud.h"
 #include "cl_hud.h"
+#include "cl_notices.h"
+#include "cl_uinotices.h"
 #include "cl_uigamespy.h"
 
 #include <ctime>
@@ -1404,6 +1406,9 @@ void UI_PrintConsole(const char *msg)
             } else if (bDMMessage || bDeathMessage) {
                 dmbox->Print(msg);
                 bPrintedDMBox = qtrue;
+                if (bDMMessage) {
+                    Notices_Chat(pszString);
+                }
             }
         }
 
@@ -1417,9 +1422,11 @@ void UI_PrintConsole(const char *msg)
                 //*szString = MESSAGE_WHITE;
                 //gmbox->Print(szString);
 
-                gmbox->Print(msg);
+                if (!Notices_Print(pszString, qtrue)) {
+                    gmbox->Print(msg);
+                }
                 uii.Snd_PlaySound("objective_text");
-            } else {
+            } else if (!Notices_Print(pszString, qtrue)) {
                 gmbox->Print(pszString);
             }
 
@@ -1433,6 +1440,10 @@ void UI_PrintConsole(const char *msg)
                 pszString = szBlah;
             }
         }
+    }
+
+    if (pszString == msg) {
+        Notices_Print(msg, qfalse);
     }
 
     if (*pszString == '\a') {
@@ -2469,6 +2480,14 @@ void UI_Update(void)
         && !(fakk_console && fakk_console->getShow())) {
         re.Set2DWindow(0, 0, uid.vidWidth, uid.vidHeight, 0, uid.vidWidth, uid.vidHeight, 0, -1, 1);
         re.Scissor(0, 0, uid.vidWidth, uid.vidHeight);
+        if (Notices_Active() && gmbox) {
+            // the notices take its place
+            gmbox->setHudPart(HUD_NONE);
+        } else if (gmbox) {
+            gmbox->setHudPart(HUD_MESSAGES);
+        }
+        Notices_Draw();
+        re.Set2DWindow(0, 0, uid.vidWidth, uid.vidHeight, 0, uid.vidWidth, uid.vidHeight, 0, -1, 1);
         cge->CG_DrawTopLayer();
     }
 }
@@ -5212,6 +5231,7 @@ void CL_ShutdownUI(void)
     UI_ShutdownServers();
     UI_ShutdownSelect();
     UI_ShutdownHudEditor();
+    UI_ShutdownNotices();
     Cmd_RemoveCommand("loadmenu");
     Cmd_RemoveCommand("maplist");
     Cmd_RemoveCommand("dmmapselect");
@@ -5545,6 +5565,7 @@ void CL_InitializeUI(void)
     UI_CreateServers();
     UI_CreateSelect();
     UI_CreateHudEditor();
+    UI_CreateNotices();
     Cmd_AddCommand("ovl_mouse", Ovl_TestMouse_f);
     Cmd_AddCommand("ovl_escape", Ovl_TestEscape_f);
     Cmd_AddCommand("ovl_type", Ovl_TestType_f);

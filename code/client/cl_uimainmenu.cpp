@@ -31,7 +31,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define MENU_Y      350.0f // middle of the first option
 #define MENU_PITCH  68.0f
 #define GAME_MENU_Y 318.0f // a match has more options
-#define GAME_PITCH  59.0f
+#define GAME_PITCH  54.0f
 #define PAGE_Y      190.0f
 #define PAGE_WIDTH  680.0f
 #define PAGE_PAD    30.0f
@@ -67,6 +67,7 @@ typedef enum {
     MA_TEAM,
     MA_WEAPON,
     MA_SPECTATE,
+    MA_NOTICES,
     MA_DISCONNECT,
     MA_QUIT,
     MA_ORIGINAL,
@@ -103,6 +104,7 @@ static const struct {
     {"Cambiar de arma",     MA_WEAPON,        0,             IN_GAME           },
     {"Pasar a espectador",  MA_SPECTATE,      0,             IN_GAME           },
     {"Jugar",               MA_PAGE_PLAY,     PAGE_PLAY,     IN_LOBBY          },
+    {"Notificaciones",      MA_NOTICES,       0,             IN_GAME           },
     {"Servidores",          MA_SERVERS,       0,             IN_LOBBY | IN_GAME},
     {"Ajustes",             MA_PAGE_SETTINGS, PAGE_SETTINGS, IN_LOBBY | IN_GAME},
     {"Desconectar",         MA_DISCONNECT,    0,             IN_GAME           },
@@ -402,6 +404,9 @@ void UIMainPanel::Activate(int index)
     case MA_PAGE_PLAY:
     case MA_PAGE_SETTINGS:
         m_page = m_page == control.value ? PAGE_NONE : control.value;
+        break;
+    case MA_NOTICES:
+        Menu_Run("notificaciones\n");
         break;
     case MA_SERVERS:
         Menu_Run("servidores\n");

@@ -38,7 +38,7 @@ static const struct {
     {"ui_hud_topbar",   "Marcador superior"   },
     {"ui_hud_kills",    "Avisos de bajas"     },
     {"ui_hud_chat",     "Chat"                },
-    {"ui_hud_messages", "Mensajes del juego"  },
+    {"ui_hud_messages", "Notificaciones"      },
     {"ui_hud_score",    "Puntaje y l\xEDmites"},
 };
 

@@ -27,6 +27,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "cl_uimainmenu.h"
 #include "cl_uihud.h"
 #include "cl_hud.h"
+#include "cl_notices.h"
 
 #define HUD_MENU     "ovl_hud"
 #define PANEL_WIDTH  640.0f
@@ -333,7 +334,8 @@ void UIHudEditor::Draw(void)
     if (!playing) {
         UI_DrawMenuBackground();
     } else if (cge) {
-        // it is not drawn under a menu
+        // they are not drawn under a menu
+        Notices_Draw();
         cge->CG_DrawTopLayer();
     }
 
