@@ -161,6 +161,8 @@ static const struct {
     const char *command;
 } menuSettings[] = {
     {"Mira, vista y texturas", "Mira propia, campo de visi\xF3n y texturas HD o 4K", "ajustes\n"                                },
+    {"Ajustar el HUD",         "Lugar, tama\xF1o y opacidad de cada parte",           "ajustar_hud\n"                            },
+    {"Perfiles visuales",      "Guarda y recupera interfaz, mira y gr\xE1" "ficos",    "perfiles\n"                               },
     {"Controles",              "Teclas y mouse",                                      "pushmenu controls\n"                      },
     {"Video",                  "Resoluci\xF3n, brillo y calidad",                    "pushmenu video_options\n"                 },
     {"Sonido",                 "Vol\xFAmenes y calidad",                             "pushmenu audio_options\n"                 },
@@ -356,7 +358,7 @@ int UIMainPanel::BuildControls(void)
         Menu_Add(MC_BUTTON, MA_START, 0, "Empezar partida", left, PAGE_Y + 528.0f, inside, 52.0f);
     } else if (m_page == PAGE_SETTINGS) {
         for (i = 0; i < ARRAY_LEN(menuSettings); i++) {
-            Menu_Add(MC_BUTTON, MA_COMMAND, i, menuSettings[i].name, left, PAGE_Y + 90.0f + 78.0f * i, inside, 68.0f);
+            Menu_Add(MC_BUTTON, MA_COMMAND, i, menuSettings[i].name, left, PAGE_Y + 84.0f + 70.0f * i, inside, 63.0f);
         }
     }
 
@@ -541,7 +543,7 @@ void UIMainPanel::Draw(void)
 
     if (!m_original && m_page != PAGE_NONE) {
         const float left   = Menu_PageX() + PAGE_PAD;
-        const float height = m_page == PAGE_PLAY ? 610.0f : 90.0f + 78.0f * ARRAY_LEN(menuSettings) + 18.0f;
+        const float height = m_page == PAGE_PLAY ? 610.0f : 84.0f + 70.0f * ARRAY_LEN(menuSettings) + 14.0f;
 
         Ovl_Frame(OVL_ART "panel", Menu_PageX(), PAGE_Y, PAGE_WIDTH, height, 18.0f, menuPanel);
         Ovl_Text(m_page == PAGE_PLAY ? "Partida con bots" : "Ajustes", left, PAGE_Y + 40.0f, 32.0f, 0.0f, menuCream, qtrue);
