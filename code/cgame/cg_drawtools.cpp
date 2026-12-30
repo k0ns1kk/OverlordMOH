@@ -24,6 +24,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 // Some tools used to drawing 2d stuff
 
 #include "cg_local.h"
+#include "../qcommon/player_view.h"
 
 /*
 ================
@@ -1338,6 +1339,46 @@ void CG_DrawSpectatorView()
     }
 }
 
+// The shape chosen in the settings panel. Returns qfalse to use the image of the game
+static qboolean CG_DrawCustomCrosshair(void)
+{
+    static cvar_t  *cvars[CROSSHAIR_NUM_SETTINGS];
+    int             values[CROSSHAIR_NUM_SETTINGS];
+    crosshairRect_t rects[CROSSHAIR_MAX_RECTS];
+    vec4_t          color;
+    int             i, count;
+
+    for (i = 0; i < CROSSHAIR_NUM_SETTINGS; i++) {
+        if (!cvars[i]) {
+            cvars[i] = cgi.Cvar_Get(crosshairSettings[i].name, crosshairSettings[i].value, CVAR_ARCHIVE);
+        }
+        values[i] = cvars[i]->integer;
+    }
+
+    count = Crosshair_Build(values, cgs.glconfig.vidWidth / 2, cgs.glconfig.vidHeight / 2, cgs.glconfig.vidHeight, rects);
+    if (!count) {
+        return qfalse;
+    }
+
+    color[3] = Crosshair_Clamp(CROSSHAIR_ALPHA, values[CROSSHAIR_ALPHA]) / 100.0f;
+    if (values[CROSSHAIR_OUTLINE]) {
+        VectorClear(color);
+        cgi.R_SetColor(color);
+        for (i = 0; i < count; i++) {
+            cgi.R_DrawBox(rects[i].x - 1, rects[i].y - 1, rects[i].w + 2, rects[i].h + 2);
+        }
+    }
+
+    VectorCopy(crosshairColors[Crosshair_Clamp(CROSSHAIR_COLOR, values[CROSSHAIR_COLOR])], color);
+    cgi.R_SetColor(color);
+    for (i = 0; i < count; i++) {
+        cgi.R_DrawBox(rects[i].x, rects[i].y, rects[i].w, rects[i].h);
+    }
+    cgi.R_SetColor(NULL);
+
+    return qtrue;
+}
+
 void CG_DrawCrosshair()
 {
     centity_t *friendEnt;
@@ -1416,6 +1457,11 @@ void CG_DrawCrosshair()
         if (cg.snap->ps.stats[STAT_CROSSHAIR]) {
             shader = cgi.R_RegisterShaderNoMip(cg_crosshair->string);
         }
+    }
+
+    // the image for a friend, where the game has one, is kept
+    if (shader && shader == cgi.R_RegisterShaderNoMip(cg_crosshair->string) && CG_DrawCustomCrosshair()) {
+        return;
     }
 
     if (shader) {

@@ -21,6 +21,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 */
 
 #include "cg_local.h"
+#include "../qcommon/player_view.h"
 #include "cg_parsemsg.h"
 
 //============================================================================
@@ -857,11 +858,11 @@ void CG_DrawActiveFrame(int serverTime, int frameTime, stereoFrame_t stereoView,
 
     //
     // Added in OPM
-    //  Clamp the fov to avoid artifacts
-    if (cg_fov->value < 65) {
-        cgi.Cvar_Set("cg_fov", "65");
-    } else if (cg_fov->value > 120) {
-        cgi.Cvar_Set("cg_fov", "120");
+    //  Same limits for everyone, see player_view.h
+    if (cg_fov->value < VIEW_FOV_MIN) {
+        cgi.Cvar_Set("cg_fov", va("%i", VIEW_FOV_MIN));
+    } else if (cg_fov->value > VIEW_FOV_MAX) {
+        cgi.Cvar_Set("cg_fov", va("%i", VIEW_FOV_MAX));
     }
 
     // update cg.predicted_player_state

@@ -29,6 +29,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "../qcommon/q_version.h"
 
 #include "cl_ui.h"
+#include "cl_uisettings.h"
 #include "cl_uigamespy.h"
 
 #include <ctime>
@@ -5146,6 +5147,7 @@ void CL_ShutdownUI(void)
     Cmd_RemoveCommand("widgetcommand");
     Cmd_RemoveCommand("listmenus");
     Cmd_RemoveCommand("togglemenu");
+    UI_ShutdownSettings();
     Cmd_RemoveCommand("loadmenu");
     Cmd_RemoveCommand("maplist");
     Cmd_RemoveCommand("dmmapselect");
@@ -5472,6 +5474,7 @@ void CL_InitializeUI(void)
 
     FS_FreeFileList(filenames);
 
+    UI_CreateSettings();
     uWinMan.CreateMenus();
 
     // find the crosshair
