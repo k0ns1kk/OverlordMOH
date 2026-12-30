@@ -68,6 +68,9 @@ typedef struct {
 
 static sbData_t sb;
 static cvar_t  *cg_modernScoreboard;
+static cvar_t  *cg_scoreboardAlpha;
+static vec4_t   sbPanel; // backgrounds, see through
+static vec4_t   sbInner; // backgrounds over the panel
 float           sbScale;
 
 extern const sbFont_t sbText  = {"ovl-texto", 10.5f, 14.0f};
@@ -485,16 +488,17 @@ static void SB_DrawTeam(int team, float x, float y, float rowHeight, qboolean co
     const float      body  = h - SB_TEAM_HEADER;
     const float      mark  = Q_min(240.0f, body * 0.96f);
     const vec4_t     faint = {1.0f, 1.0f, 1.0f, 0.07f};
+    const vec4_t     fill  = {style->fill[0], style->fill[1], style->fill[2], style->fill[3] * sbInner[3]};
     const char      *name  = team == TEAM_ALLIES ? "Allies" : team == TEAM_AXIS ? "Axis" : "Jugadores";
     float            rowY  = y + SB_TEAM_HEADER;
     int              i, count = 0;
 
-    SB_Frame(SB_ART "relleno", x, y, SB_TEAM_WIDTH, h, 12.0f, style->fill);
+    SB_Frame(SB_ART "relleno", x, y, SB_TEAM_WIDTH, h, 12.0f, fill);
     if (style->watermark) {
         SB_Icon(style->watermark, x + 413.0f, y + SB_TEAM_HEADER + body * 0.5f, mark, faint);
     }
 
-    SB_Pic(style->header, x, y, SB_TEAM_WIDTH, SB_TEAM_HEADER, sbOpaque);
+    SB_Pic(style->header, x, y, SB_TEAM_WIDTH, SB_TEAM_HEADER, sbPanel);
     if (style->badge) {
         SB_Icon(style->badge, x + 43.0f, y + 25.0f, 42.0f, sbOpaque);
     }
@@ -597,7 +601,7 @@ static void SB_DrawCard(float x, float y, float h)
     const float lineW   = SB_CARD_WIDTH - 22.0f;
     int         players, alive;
 
-    SB_Frame(SB_ART "tarjeta", x, y, SB_CARD_WIDTH, h, 14.0f, sbOpaque);
+    SB_Frame(SB_ART "tarjeta", x, y, SB_CARD_WIDTH, h, 14.0f, sbInner);
 
     if (picture[0]) {
         const qhandle_t shader = cgi.R_RegisterShader(picture);
@@ -653,7 +657,7 @@ static void SB_DrawHeader(float x, float y)
     const char *type  = SB_GameTypeName();
     float       textX = x + 166.0f;
 
-    SB_Pic(SB_ART "cabecera", x + 1.0f, y + 1.0f, SB_WIDTH - 2.0f, SB_HEADER, sbOpaque);
+    SB_Pic(SB_ART "cabecera", x + 1.0f, y + 1.0f, SB_WIDTH - 2.0f, SB_HEADER, sbPanel);
     SB_Icon(SB_ART "emblema", x + 91.0f, y + 52.0f, 98.0f, sbOpaque);
 
     SB_Text(&sbTitle, type, textX, y + 35.0f, 40.0f, SB_LEFT, sbCream);
@@ -692,6 +696,13 @@ void CG_DrawModernScoreboard(void)
     }
 
     SB_BeginDraw();
+    if (!cg_scoreboardAlpha) {
+        cg_scoreboardAlpha = cgi.Cvar_Get("cg_scoreboardAlpha", "0.75", CVAR_ARCHIVE);
+    }
+    VectorSet(sbPanel, 1.0f, 1.0f, 1.0f);
+    VectorSet(sbInner, 1.0f, 1.0f, 1.0f);
+    sbPanel[3] = Q_clamp_float(cg_scoreboardAlpha->value, 0.3f, 1.0f);
+    sbInner[3] = sbPanel[3] * sbPanel[3] * sbPanel[3];
     screenHeight = cgs.glconfig.vidHeight / sbScale;
 
     spectators[0] = 0;
@@ -728,7 +739,7 @@ void CG_DrawModernScoreboard(void)
         SB_WIDTH,
         SB_HEADER + 2.0f * SB_PADDING + body + (spectators[0] ? SB_FOOTER : 0.0f),
         18.0f,
-        sbOpaque
+        sbPanel
     );
     SB_DrawHeader(x, y);
     y += SB_HEADER + SB_PADDING;
