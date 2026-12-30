@@ -60,6 +60,8 @@ typedef enum {
 struct accountUser_t {
     std::string id, name, avatar;
     std::string nick; // the one of the match, to know that the place is still of the same player
+    playerStats_t stats   = {0, 0, PLAYER_NO_AVERAGE, 0};
+    qboolean      counted = qfalse; // the service sent them
 };
 
 struct accountPicture_t {
@@ -144,6 +146,16 @@ static std::string Account_Field(const json& from, const char *name, size_t limi
     return value.size() <= limit ? value : std::string();
 }
 
+static int Account_Number(const json& from, const char *name, int low, int high, int other)
+{
+    const auto found = from.find(name);
+
+    if (found == from.end() || !found->is_number_integer()) {
+        return other;
+    }
+    return (int)Q_max((int64_t)low, Q_min(found->get<int64_t>(), (int64_t)high));
+}
+
 static qboolean Account_Only(const std::string& text, const char *letters)
 {
     return (qboolean)(!text.empty() && text.find_first_not_of(letters) == std::string::npos);
@@ -160,6 +172,15 @@ static accountUser_t Account_ReadUser(const json& from)
     // It ends in a path and in the name of a texture
     if (user.avatar.size() != 32 || !Account_Only(user.avatar, "0123456789abcdef")) {
         user.avatar.clear();
+    }
+    if (from.is_object() && from.contains("stats") && from["stats"].is_object()) {
+        const json& stats = from["stats"];
+
+        user.counted          = qtrue;
+        user.stats.matches    = Account_Number(stats, "matches", 0, 999999, 0);
+        user.stats.winPercent = Account_Number(stats, "winPercent", 0, 100, 0);
+        user.stats.average    = Account_Number(stats, "average", -9999, 9999, PLAYER_NO_AVERAGE);
+        user.stats.best       = Account_Number(stats, "best", -999, 999, 0);
     }
     return user;
 }
@@ -299,6 +320,7 @@ accountInfo_t Account_Info(void)
     info.id      = account.user.id.c_str();
     info.code    = account.code.c_str();
     info.message = account.message.c_str();
+    info.stats   = account.user.counted ? &account.user.stats : NULL;
     info.seconds = account.state == ACCOUNT_WAITING ? Q_max(0, (account.codeEnds - Sys_Milliseconds()) / 1000) : 0;
     return info;
 }
@@ -653,6 +675,13 @@ const char *Account_PlayerName(int clientNum)
     const accountUser_t *user = Account_Player(clientNum);
 
     return user ? user->name.c_str() : "";
+}
+
+const playerStats_t *Account_PlayerStats(int clientNum)
+{
+    const accountUser_t *user = Account_Player(clientNum);
+
+    return user && user->counted ? &user->stats : NULL;
 }
 
 void Account_Init(void)

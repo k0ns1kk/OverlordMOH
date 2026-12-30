@@ -780,6 +780,7 @@ void CL_InitCGameDLL( clientGameImport_t *cgi, clientGameExport_t **cge ) {
 	cgi->UI_GetHighResolutionScale  = UI_GetHighResolutionScale;
 	cgi->PlayerPicture				= Account_PlayerPicture;
 	cgi->PlayerAccount				= Account_PlayerName;
+	cgi->PlayerStats				= Account_PlayerStats;
 	cgi->Key_StringToKeynum			= Key_StringToKeynum;
 	cgi->Key_KeynumToBindString		= Key_KeynumToBindString;
 	cgi->Key_GetKeysForCommand		= Key_GetKeysForCommand;

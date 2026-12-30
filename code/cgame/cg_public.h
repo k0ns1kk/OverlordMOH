@@ -94,6 +94,16 @@ functions exported to the main executable
 ==================================================================
 */
 
+#define PLAYER_NO_AVERAGE -10000
+
+// Matches of an account of Overlord, counted by the service and never by the game
+typedef struct {
+    int matches;
+    int winPercent;
+    int average; // kills of a match in tenths, PLAYER_NO_AVERAGE if they are not known
+    int best;
+} playerStats_t;
+
     typedef struct {
         int apiversion;
 
@@ -368,6 +378,7 @@ functions exported to the main executable
         // Account of a player of this server: 0 and "" when there is none
         qhandle_t (*PlayerPicture)(int clientNum);
         const char *(*PlayerAccount)(int clientNum);
+        const playerStats_t *(*PlayerStats)(int clientNum); // NULL without an account
 
         int (*Key_StringToKeynum)(const char *str);
         const char *(*Key_KeynumToBindString)(int keyNum);

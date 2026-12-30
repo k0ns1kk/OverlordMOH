@@ -98,7 +98,7 @@ static UIRect2D Acc_Area(int control)
     case ACC_PICTURE:
         return UIRect2D(left + 150.0f, ACC_Y + 204.0f, 200.0f, 42.0f);
     case ACC_PICTURES:
-        return UIRect2D(left, ACC_Y + 290.0f, 420.0f, 36.0f);
+        return UIRect2D(left, ACC_Y + 354.0f, 420.0f, 36.0f);
     case ACC_SIGN_OUT:
         return UIRect2D(left, bottom, 170.0f, 42.0f);
     default:
@@ -203,6 +203,38 @@ static const char *Acc_Label(int control)
     return labels[control];
 }
 
+static void Acc_DrawStats(const playerStats_t *stats, float x, float y, float w)
+{
+    static const char *const names[4] = {"Partidas", "Ganadas", "Frags por partida", "Mejor partida"};
+    char                     values[4][16];
+
+    Ovl_Frame(OVL_ART "relleno", x, y, w, 76.0f, 10.0f, accRow);
+    if (!stats || !stats->matches) {
+        Ovl_Text(
+            stats ? "Todav\xED" "a no tienes partidas registradas en Overlord" : "Buscando tus partidas...",
+            x + w * 0.5f, y + 38.0f, 19.0f, 0.5f, accGray
+        );
+        return;
+    }
+    Com_sprintf(values[0], sizeof(values[0]), "%i", stats->matches);
+    Com_sprintf(values[1], sizeof(values[1]), "%i%%", stats->winPercent);
+    if (stats->average == PLAYER_NO_AVERAGE) {
+        Q_strncpyz(values[2], "-", sizeof(values[2]));
+        Q_strncpyz(values[3], "-", sizeof(values[3]));
+    } else {
+        Com_sprintf(
+            values[2], sizeof(values[2]), "%s%i,%i", stats->average < 0 ? "-" : "", abs(stats->average) / 10, abs(stats->average) % 10
+        );
+        Com_sprintf(values[3], sizeof(values[3]), "%i", stats->best);
+    }
+    for (int i = 0; i < 4; i++) {
+        const float middle = x + w * (i + 0.5f) / 4.0f;
+
+        Ovl_Text(values[i], middle, y + 28.0f, 29.0f, 0.5f, i == 1 ? accGold : accWhite, qtrue);
+        Ovl_Text(names[i], middle, y + 57.0f, 16.0f, 0.5f, accGray);
+    }
+}
+
 void UIAccountPanel::Draw(void)
 {
     const accountInfo_t info   = Account_Info();
@@ -255,7 +287,7 @@ void UIAccountPanel::Draw(void)
         UI_DrawOwnPicture(left + 62.0f, ACC_Y + 168.0f, 124.0f);
         Ovl_TextFit(info.name, left + 150.0f, ACC_Y + 126.0f, 30.0f, room - 150.0f, accWhite);
         Ovl_Text(va("Conectado con Overlord  \xB7  %s", info.id), left + 150.0f, ACC_Y + 164.0f, 18.0f, 0.0f, accGray);
-        Ovl_Text("La imagen se cambia en la p\xE1gina de Overlord.", left, ACC_Y + 356.0f, 18.0f, 0.0f, accGray);
+        Acc_DrawStats(info.stats, left, ACC_Y + 262.0f, room);
         break;
     }
 

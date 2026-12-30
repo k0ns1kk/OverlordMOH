@@ -74,12 +74,35 @@ static const char *PR_Ratio(int kills, int deaths)
     return text;
 }
 
-static void PR_Weapons(const kfStats_t *stats, float x, float y, float w)
+// What the service counted of the matches of the account
+static void PR_Account(const playerStats_t *stats, float x, float y, float w)
+{
+    SB_Text(&sbTitle, "En Overlord", x + PR_PAD, y, 18.0f, SB_LEFT, prGold);
+    if (!stats->matches) {
+        SB_Text(&sbText, "Sin partidas registradas", x + PR_PAD, y + 25.0f, 18.0f, SB_LEFT, prGray);
+        return;
+    }
+    PR_Row("Partidas", va("%i (%i%% gan.)", stats->matches, stats->winPercent), x, y + 25.0f, w);
+    if (stats->average == PLAYER_NO_AVERAGE) {
+        PR_Row("Frags por partida", "-", x, y + 49.0f, w);
+        return;
+    }
+    PR_Row(
+        "Frags por partida",
+        va("%s%i,%i", stats->average < 0 ? "-" : "", abs(stats->average) / 10, abs(stats->average) % 10),
+        x,
+        y + 49.0f,
+        w
+    );
+    PR_Row("Mejor partida", va("%i", stats->best), x, y + 73.0f, w);
+}
+
+static void PR_Weapons(const kfStats_t *stats, int rows, float x, float y, float w)
 {
     qboolean used[ARRAY_LEN(stats->weapons)] = {qfalse};
     int      place;
 
-    for (place = 0; place < PR_WEAPONS; place++) {
+    for (place = 0; place < rows; place++) {
         const float rowY = y + 32.0f * place;
         int         best = -1;
         size_t      i;
@@ -117,6 +140,7 @@ void SB_DrawProfile(const sbRow_t *row, float x, float y, float w, float h)
     float            pixels = 26.0f;
     int              kills, deaths;
     const char      *account;
+    const playerStats_t *total;
 
     if (strcmp(stats->name, name)) {
         // of somebody else that had this place
@@ -171,10 +195,22 @@ void SB_DrawProfile(const sbRow_t *row, float x, float y, float w, float h)
     );
     PR_Row("Con granada", va("%i", stats->grenades), x, y + 298.0f, w);
     PR_Row("Mejor racha", va("%i", stats->bestStreak), x, y + 325.0f, w);
+
+    total = cgi.PlayerStats(row->clientNum);
+    if (total) {
+        // The ping and the time leave their place, the table already has the ping
+        PR_Line(x, y + 346.0f, w);
+        PR_Weapons(stats, Q_max(1, Q_min(PR_WEAPONS, 1 + (int)((h - 528.0f) / 32.0f))), x, y + 368.0f, w);
+        PR_Line(x, y + h - 141.0f, w);
+        PR_Account(total, x, y + h - 122.0f, w);
+        SB_Text(&sbText, va("Overlord: %s", account), middle, y + h - 16.0f, 15.0f, SB_CENTER, prGray);
+        return;
+    }
+
     PR_Row("Conectado", row->time, x, y + 352.0f, w);
     PR_Row("Ping", isdigit((unsigned char)row->ping[0]) ? va("%s ms", row->ping) : row->ping, x, y + 379.0f, w);
 
     PR_Line(x, y + 400.0f, w);
-    PR_Weapons(stats, x, y + 424.0f, w);
+    PR_Weapons(stats, PR_WEAPONS, x, y + 424.0f, w);
     SB_Text(&sbText, *account ? va("Overlord: %s", account) : "Contado desde que entraste", middle, y + h - 16.0f, 15.0f, SB_CENTER, prGray);
 }

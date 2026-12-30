@@ -38,6 +38,7 @@ typedef struct {
     const char    *code;
     const char    *message;
     int            seconds; // left for the code
+    const playerStats_t *stats; // NULL until the service sends them
 } accountInfo_t;
 
 void Account_Init(void);
@@ -58,3 +59,4 @@ cvar_t   *Account_PicturesCvar(void);
 // For the game module. 0 or "" when the player has none
 qhandle_t   Account_PlayerPicture(int clientNum);
 const char *Account_PlayerName(int clientNum);
+const playerStats_t *Account_PlayerStats(int clientNum);
