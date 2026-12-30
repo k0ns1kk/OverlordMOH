@@ -1506,6 +1506,7 @@ void R_HD_InitSurfaces(void);
 int R_HD_Samples(int chosen);
 int R_HD_Anisotropy(int chosen);
 void R_HD_ShutdownSurfaces(void);
+void R_HD_SetRoughness(const image_t *image, const byte *pic, int width, int height);
 qboolean RB_HD_Begin(const shaderStage_t *stage, qboolean twoTextures);
 void RB_HD_End(void);
 #ifdef HD_MAKE_TABLE

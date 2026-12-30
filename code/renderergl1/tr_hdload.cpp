@@ -111,6 +111,7 @@ namespace
     bool Eligible(const char *name)
     {
         static const char *const skip[] = {"mohmenu", "hud", "effects", "sky", "decals", "sprites", "common", "env", "ovl"};
+        static const char *const models[] = {"weapons/", "items/", "natural/", "furniture/", "crates/", "sandbags/", "bunker/", "maps/", "lights/"};
 
         if (Q_stricmpn(name, "textures/", 9)) {
             return false;
@@ -120,7 +121,15 @@ namespace
                 return false;
             }
         }
-        return Q_stricmpn(name + 9, "models/", 7) || !Q_stricmpn(name + 9, "models/weapons/", 15) || !Q_stricmpn(name + 9, "models/items/", 13);
+        if (Q_stricmpn(name + 9, "models/", 7)) {
+            return true;
+        }
+        for (const char *s : models) {
+            if (!Q_stricmpn(name + 16, s, (int)strlen(s))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // Fences, leaves and glass stay as they are
@@ -239,6 +248,9 @@ void R_HD_Apply(image_t *image, const byte *pic, int w, int h, int wrapX, int wr
 {
     const int factor = r_hdTextures->integer >= 2 ? 4 : 2;
 
+    if (factor == 4 && r_hdTextures->integer && !Q_stricmpn(image->imgName, "textures/", 9)) {
+        R_HD_SetRoughness(image, pic, w, h);
+    }
     if (!r_hdTextures->integer || !qglCompressedTexImage2D || !Eligible(image->imgName) || !Suitable(pic, w, h)
         || std::max(w, h) * factor > glConfig.maxTextureSize) {
         return;
