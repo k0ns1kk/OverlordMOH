@@ -62,8 +62,53 @@ static const vec4_t kfTeam[3] = {
     {1.0f, 0.55f, 0.50f, 1.0f}
 };
 
+static kfStats_t stats[MAX_CLIENTS];
+
+const kfStats_t *KF_Stats(int client)
+{
+    return &stats[client];
+}
+
+// Of who has that place now, as another player can take it
+static kfStats_t *KF_StatsOf(int client)
+{
+    kfStats_t *entry = &stats[client];
+
+    if (strcmp(entry->name, cg.clientinfo[client].name)) {
+        memset(entry, 0, sizeof(*entry));
+        Q_strncpyz(entry->name, cg.clientinfo[client].name, sizeof(entry->name));
+    }
+    return entry;
+}
+
+static void KF_Count(const kill_t *kill)
+{
+    kfStats_t *entry;
+    size_t     i;
+
+    KF_StatsOf(kill->victim)->deaths++;
+    if (!kill->streak) {
+        // nobody, or a teammate
+        return;
+    }
+
+    entry = KF_StatsOf(kill->attacker);
+    entry->kills++;
+    entry->heads += kill->head;
+    entry->grenades += kill->grenade;
+    entry->bestStreak = Q_max(entry->bestStreak, kill->streak);
+    for (i = 0; i < ARRAY_LEN(entry->weapons); i++) {
+        if (!entry->weapons[i] || !Q_stricmp(entry->weapons[i], kill->icon)) {
+            entry->weapons[i] = kill->icon;
+            entry->weaponKills[i]++;
+            break;
+        }
+    }
+}
+
 void CG_ResetKillFeed(void)
 {
+    memset(stats, 0, sizeof(stats));
     numKills = 0;
     memset(streaks, 0, sizeof(streaks));
 }
@@ -169,6 +214,7 @@ void KF_Add(int victim, int attacker, const char *text)
     if (attacker != -1 && (!kill->attackerTeam || kill->attackerTeam != kill->victimTeam)) {
         kill->streak = ++streaks[attacker];
     }
+    KF_Count(kill);
 }
 
 static void KF_Color(const vec4_t from, float alpha, vec4_t to)

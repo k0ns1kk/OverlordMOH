@@ -517,6 +517,10 @@ qboolean CG_RoundBarDead(int clientNum)
 
 void CG_DrawTopLayer(void)
 {
+    if (CG_EndScreenShown()) {
+        CG_DrawEndScreen();
+        return;
+    }
     CG_DrawRoundBar();
     CG_DrawTopBar();
     CG_DrawSpectatorHud();

@@ -56,3 +56,42 @@ int TB_PlayerKills(int client); // of a free for all, with the deaths seen since
 int SB_PlayerKills(int client); // from the last "scores" command
 
 void SB_Frame(const char *name, float x, float y, float w, float h, float corner, const vec4_t color);
+
+// Last "scores" command
+typedef struct {
+    int      clientNum;
+    int      team;
+    qboolean dead;
+    int      kills;
+    int      total;
+    char     time[16];
+    char     ping[8];
+} sbRow_t;
+
+typedef struct {
+    sbRow_t  rows[MAX_CLIENTS];
+    int      numRows;
+    int      teamScore[2];
+    qboolean received;
+} sbData_t;
+
+const sbData_t *SB_Data(void);
+const char     *SB_MapName(void);
+
+// What the kill feed saw of a player since this client came in
+typedef struct {
+    char        name[64];
+    int         kills;
+    int         deaths;
+    int         heads;
+    int         grenades;
+    int         bestStreak;
+    const char *weapons[12]; // icons
+    int         weaponKills[12];
+} kfStats_t;
+
+const kfStats_t *KF_Stats(int client);
+
+// Result of the match, in place of the scoreboard until the key of the scores is pressed
+qboolean CG_EndScreenShown(void);
+void     CG_DrawEndScreen(void);

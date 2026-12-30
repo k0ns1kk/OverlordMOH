@@ -48,23 +48,6 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define SB_COL_PING  966.0f
 
 
-typedef struct {
-    int      clientNum;
-    int      team;
-    qboolean dead;
-    int      kills;
-    int      total;
-    char     time[16];
-    char     ping[8];
-} sbRow_t;
-
-typedef struct {
-    sbRow_t  rows[MAX_CLIENTS];
-    int      numRows;
-    int      teamScore[2];
-    qboolean received;
-} sbData_t;
-
 static sbData_t sb;
 static cvar_t  *cg_modernScoreboard;
 static cvar_t  *cg_scoreboardAlpha;
@@ -275,6 +258,11 @@ qboolean CG_UseModernScoreboard(void)
     return (qboolean)(cg_modernScoreboard->integer && cgs.gametype >= GT_FFA && cgs.gametype <= GT_OBJECTIVE);
 }
 
+const sbData_t *SB_Data(void)
+{
+    return &sb;
+}
+
 void SB_BeginDraw(void)
 {
     sbScale = Q_min(cgs.glconfig.vidHeight / SB_SCREEN_HEIGHT, cgs.glconfig.vidWidth / (SB_WIDTH + 24.0f));
@@ -365,7 +353,7 @@ void CG_ParseModernScores(void)
     }
 }
 
-static const char *SB_MapName(void)
+const char *SB_MapName(void)
 {
     static const char *names[][2] = {
         {"obj/obj_team1", "The Hunt"          },
@@ -800,7 +788,7 @@ void CG_DrawModernScoreboard(void)
     float          x, y, screenHeight, body, rowHeight, tables, maxBody;
     int            i;
 
-    if (!cg.snap || !cg.showScores || !sb.received || !CG_UseModernScoreboard()) {
+    if (!cg.snap || !cg.showScores || !sb.received || !CG_UseModernScoreboard() || CG_EndScreenShown()) {
         return;
     }
 

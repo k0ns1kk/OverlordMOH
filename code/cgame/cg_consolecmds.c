@@ -131,6 +131,19 @@ void CG_ScoresUp_f(void)
     cgi.UI_HideScoreBoard();
 }
 
+// The end of the match shows the scores by itself, the key changes to the whole table
+static void CG_ScoresKeyDown_f(void)
+{
+    CG_EndScreenTable(qtrue);
+    CG_ScoresDown_f();
+}
+
+static void CG_ScoresKeyUp_f(void)
+{
+    CG_EndScreenTable(qfalse);
+    CG_ScoresUp_f();
+}
+
 baseshader_t *CG_GetShaderUnderCrosshair(qboolean bVerbose, trace_t *pRetTrace)
 {
     vec3_t        vPos, vEnd;
@@ -492,8 +505,8 @@ static consoleCommand_t commands[] = {
     {"weapdrop",               &CG_DropWeapon_f            },
     {"toggleitem",             &CG_ToggleItem_f            },
     {"seguir",                 &CG_SpectatorFollow_f       },
-    {"+scores",                &CG_ScoresDown_f            },
-    {"-scores",                &CG_ScoresUp_f              },
+    {"+scores",                &CG_ScoresKeyDown_f         },
+    {"-scores",                &CG_ScoresKeyUp_f           },
     {"viewpos",                &CG_Viewpos_f               },
     {"sizeup",                 &CG_SizeUp_f                },
     {"sizedown",               &CG_SizeDown_f              },
