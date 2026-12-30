@@ -30,3 +30,6 @@ if (target_type STREQUAL "SHARED_LIBRARY")
 		INSTALL(FILES $<TARGET_PDB_FILE:omohrenderergl1> DESTINATION ${CMAKE_INSTALL_LIBDIR}/${LIB_INSTALL_SUBDIR} OPTIONAL)
 	endif()
 endif ()
+
+# tr_hdload.cpp uses std::filesystem
+set_source_files_properties(tr_hdload.cpp PROPERTIES COMPILE_OPTIONS "$<IF:$<CXX_COMPILER_ID:MSVC>,/std:c++17,-std=c++17>")

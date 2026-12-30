@@ -297,6 +297,17 @@ Scale up the pixel values in a texture to increase the
 lighting range
 ================
 */
+const byte *R_LightScaleTable(void)
+{
+	static byte table[256];
+	int i;
+
+	for (i = 0; i < 256; i++) {
+		table[i] = glConfig.deviceSupportsGamma ? s_intensitytable[i] : s_gammatable[s_intensitytable[i]];
+	}
+	return table;
+}
+
 void R_LightScaleTexture (unsigned *in, int inwidth, int inheight, qboolean only_gamma )
 {
 	if (!tr.needsLightScale) {
@@ -2486,6 +2497,7 @@ image_t* R_FindImageFileOld(const char* name, qboolean mipmap, qboolean allowPic
 	int			glCompressMode;
 	int			numMipmaps;
 	int			iMipmapsAvailable;
+	byte	*hdSource;
 	long	hash;
 
 	if (!name) {
@@ -2528,6 +2540,13 @@ image_t* R_FindImageFileOld(const char* name, qboolean mipmap, qboolean allowPic
 		return NULL;
 	}
 
+	// Upload32 shrinks the image in the same memory, the enlarged version needs an untouched copy
+	hdSource = NULL;
+	if (r_hdTextures->integer && numMipmaps && !glCompressMode && iMipmapsAvailable == 1) {
+		hdSource = ri.Malloc(width * height * 4);
+		Com_Memcpy(hdSource, pic, width * height * 4);
+	}
+
 	image = R_CreateImageOld(
 		name,
 		pic,
@@ -2541,6 +2560,11 @@ image_t* R_FindImageFileOld(const char* name, qboolean mipmap, qboolean allowPic
 		glCompressMode,
 		glWrapClampModeX,
 		glWrapClampModeY);
+
+	if (hdSource) {
+		R_HD_Apply(image, hdSource, width, height, glWrapClampModeX, glWrapClampModeY);
+		ri.Free(hdSource);
+	}
 
     len = strlen(name);
     if (len > 4 && !strcmp(&name[len - 4], ".gst")) {

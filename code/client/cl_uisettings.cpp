@@ -20,8 +20,9 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 ===========================================================================
 */
 // DESCRIPTION:
-// Settings panel for the crosshair and the field of view.
-// The changes apply at once, so the game stays visible beside the panel.
+// Settings panel for the crosshair, the field of view and the textures.
+// The changes apply at once, so the game stays visible beside the panel. Only the textures need a button,
+// because the game has to load them again.
 
 #include "cl_ui.h"
 #include "cl_uisettings.h"
@@ -32,7 +33,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define SET_X       28.0f
 #define SET_Y       92.0f
 #define SET_WIDTH   540.0f
-#define SET_HEIGHT  748.0f
+#define SET_HEIGHT  826.0f
 #define SET_PADDING 26.0f
 #define SET_VALUE_X (SET_X + 226.0f) // controls begin here
 #define SET_VALUE_W 288.0f
@@ -53,6 +54,8 @@ typedef enum {
     CONTROL_COLOR,
     CONTROL_SLIDER,
     CONTROL_CHECK,
+    CONTROL_TEXTURES,
+    CONTROL_APPLY,
     CONTROL_RESET,
     CONTROL_CLOSE
 } controlType_t;
@@ -76,11 +79,14 @@ static const control_t controls[] = {
     {CONTROL_CHECK,  "Punto al centro",   CROSSHAIR_CENTER,    540.0f},
     {CONTROL_CHECK,  "Borde negro",       CROSSHAIR_OUTLINE,   580.0f},
     {CONTROL_SLIDER, "Campo de visi\xF3n", SETTING_FOV,        668.0f},
-    {CONTROL_RESET,  "Restablecer",       -1,                  716.0f},
-    {CONTROL_CLOSE,  "Cerrar",            -1,                  716.0f},
+    {CONTROL_TEXTURES, "Texturas",        -1,                  710.0f},
+    {CONTROL_APPLY,  "Aplicar texturas",  -1,                  750.0f},
+    {CONTROL_RESET,  "Restablecer",       -1,                  794.0f},
+    {CONTROL_CLOSE,  "Cerrar",            -1,                  794.0f},
 };
 
 static const char *const styleNames[CROSSHAIR_NUM_STYLES] = {"Original", "Cruz", "T", "Punto"};
+static const char *const textureNames[] = {"Original", "HD", "4K"};
 
 static float Set_Scale(void)
 {
@@ -178,6 +184,11 @@ static void Set_Put(int setting, int value)
     }
 }
 
+static int Set_ActiveTextures(void)
+{
+    return Q_clamp_int(Cvar_VariableIntegerValue("r_hdTextures"), 0, ARRAY_LEN(textureNames) - 1);
+}
+
 // The image of the game has no options, and the dot has no lines
 static qboolean Set_Usable(const control_t *control)
 {
@@ -204,6 +215,8 @@ static UIRect2D Set_Area(const control_t *control)
     const float y = SET_Y + control->y;
 
     switch (control->type) {
+    case CONTROL_APPLY:
+        return UIRect2D(SET_VALUE_X, y - 17.0f, SET_VALUE_W - 3.0f, 34.0f);
     case CONTROL_RESET:
         return UIRect2D(SET_X + SET_PADDING, y - 17.0f, 236.0f, 34.0f);
     case CONTROL_CLOSE:
@@ -229,7 +242,14 @@ UISettingsPanel::UISettingsPanel()
     setBackgroundColor(UClear, true);
     setBorderStyle(border_none);
     AllowActivate(true);
-    m_held = -1;
+    m_held     = -1;
+    m_textures = 0;
+}
+
+void UISettingsPanel::Opened(void)
+{
+    m_held     = -1;
+    m_textures = Set_ActiveTextures();
 }
 
 int UISettingsPanel::ControlAt(float x, float y)
@@ -237,6 +257,9 @@ int UISettingsPanel::ControlAt(float x, float y)
     const UIPoint2D pos(x / Set_Scale(), y / Set_Scale());
 
     for (size_t i = 0; i < ARRAY_LEN(controls); i++) {
+        if (controls[i].type == CONTROL_APPLY && m_textures == Set_ActiveTextures()) {
+            continue; // nothing to apply
+        }
         if (Set_Area(&controls[i]).contains(pos) && Set_Usable(&controls[i])) {
             return i;
         }
@@ -278,6 +301,9 @@ void UISettingsPanel::Pressed(Event *ev)
     case CONTROL_CHECK:
         Set_Put(controls[m_held].setting, !Set_Get(controls[m_held].setting));
         break;
+    case CONTROL_TEXTURES:
+        m_textures = Q_clamp_int((int)(column * ARRAY_LEN(textureNames)), 0, ARRAY_LEN(textureNames) - 1);
+        break;
     default:
         break;
     }
@@ -305,6 +331,8 @@ void UISettingsPanel::Released(Event *ev)
             Set_Put(i, atoi(crosshairSettings[i].value));
         }
         Set_Put(SETTING_FOV, VIEW_FOV_MIN);
+    } else if (controls[held].type == CONTROL_APPLY) {
+        Cbuf_AddText(va("popmenu 0\nset r_hdTextures %i\nvid_restart\n", m_textures));
     } else if (controls[held].type == CONTROL_CLOSE) {
         Cbuf_AddText("popmenu 0\n");
     }
@@ -355,13 +383,18 @@ void UISettingsPanel::Draw(void)
         const float      y       = SET_Y + control->y;
         const int        value   = control->setting >= 0 ? Set_Get(control->setting) : 0;
 
-        if (control->type == CONTROL_RESET || control->type == CONTROL_CLOSE) {
+        if (control->type == CONTROL_APPLY && m_textures == Set_ActiveTextures()) {
+            Set_Text("La primera vez demora un poco en cada mapa", SET_X + SET_WIDTH - SET_PADDING, y, 17.0f, 1.0f, setGray);
+            continue;
+        }
+
+        if (control->type == CONTROL_RESET || control->type == CONTROL_APPLY || control->type == CONTROL_CLOSE) {
             const UIRect2D area = Set_Area(control);
 
             Set_Frame(
                 SET_ART "relleno", area.pos.x, area.pos.y, area.size.width, area.size.height, 10.0f, lit ? setHover : setButton
             );
-            Set_Text(control->label, area.pos.x + area.size.width * 0.5f, y, 20.0f, 0.5f, setWhite);
+            Set_Text(control->label, area.pos.x + area.size.width * 0.5f, y, 20.0f, 0.5f, control->type == CONTROL_APPLY ? setGold : setWhite);
             continue;
         }
 
@@ -373,6 +406,15 @@ void UISettingsPanel::Draw(void)
             for (int j = 0; j < CROSSHAIR_NUM_STYLES; j++) {
                 Set_Box(SET_VALUE_X + w * j, y - 15.0f, w - 3.0f, 30.0f, value == j ? setGold : lit ? setHover : setButton);
                 Set_Text(styleNames[j], SET_VALUE_X + w * (j + 0.5f) - 1.5f, y, 17.0f, 0.5f, value == j ? setBlack : setWhite);
+            }
+        } else if (control->type == CONTROL_TEXTURES) {
+            const float w = SET_VALUE_W / ARRAY_LEN(textureNames);
+
+            for (size_t j = 0; j < ARRAY_LEN(textureNames); j++) {
+                const qboolean chosen = (qboolean)(m_textures == (int)j);
+
+                Set_Box(SET_VALUE_X + w * j, y - 15.0f, w - 3.0f, 30.0f, chosen ? setGold : lit ? setHover : setButton);
+                Set_Text(textureNames[j], SET_VALUE_X + w * (j + 0.5f) - 1.5f, y, 17.0f, 0.5f, chosen ? setBlack : setWhite);
             }
         } else if (control->type == CONTROL_COLOR) {
             const float w = SET_VALUE_W / ARRAY_LEN(crosshairColors);
@@ -426,7 +468,7 @@ void UISettingsButton::DrawUnpressed(void)
     const float h     = m_frame.size.height / scale;
 
     Set_Frame(SET_ART "panel", 0.0f, 0.0f, w, h, 12.0f, setPanel);
-    Set_Text("Mira y campo de visi\xF3n", w * 0.5f, h * 0.5f, 22.0f, 0.5f, m_hovermaterial_active ? setGold : setCream);
+    Set_Text("Mira, vista y texturas", w * 0.5f, h * 0.5f, 22.0f, 0.5f, m_hovermaterial_active ? setGold : setCream);
 }
 
 void UISettingsButton::DrawPressed(void)
@@ -492,6 +534,7 @@ static void UI_Settings_f(void)
     // the panel uses the whole screen, whatever the current resolution is
     settingsContainer->setFrame(UIRect2D(0, 0, uid.vidWidth, uid.vidHeight));
     settingsPanel->setFrame(UIRect2D(0, 0, uid.vidWidth, uid.vidHeight));
+    settingsPanel->Opened();
     UI_PushMenu(SETTINGS_MENU);
 }
 

@@ -262,6 +262,7 @@ cvar_t* r_loadftx;
 cvar_t* r_showSkeleton;
 
 cvar_t* r_ext_multisample;
+cvar_t* r_hdTextures;
 cvar_t* r_noborder;
 cvar_t* r_ext_texture_filter_anisotropic;
 cvar_t* r_stereoEnabled;
@@ -1558,6 +1559,10 @@ void R_Register( void )
 	r_loadjpg = ri.Cvar_Get("r_loadjpg", "1", CVAR_LATCH);
 	r_loadftx = ri.Cvar_Get("r_loadftx", "0", CVAR_LATCH);
 
+	r_hdTextures = ri.Cvar_Get("r_hdTextures", "0", CVAR_ARCHIVE | CVAR_LATCH);
+#ifdef HD_MAKE_TABLE
+	ri.Cmd_AddCommand("hd_table", R_HD_Table_f);
+#endif
 	r_ext_multisample = ri.Cvar_Get("r_ext_multisample", "0", CVAR_ARCHIVE | CVAR_LATCH);
 	r_noborder = ri.Cvar_Get("r_noborder", "0", CVAR_ARCHIVE | CVAR_LATCH);
 	r_ext_texture_filter_anisotropic = ri.Cvar_Get("r_ext_texture_filter_anisotropic",
@@ -1812,6 +1817,7 @@ Touch all images to make sure they are resident
 */
 void RE_EndRegistration( void ) {
 	R_IssuePendingRenderCommands();
+	R_HD_Report();
 	if (r_precacheimages->integer) {
 		int start, end;
 

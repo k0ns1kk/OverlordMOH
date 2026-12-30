@@ -1498,6 +1498,13 @@ extern cvar_t	*r_ext_texture_env_add;
 extern cvar_t	*r_ext_texture_env_combine;
 extern cvar_t	*r_ext_aniso_filter;
 extern cvar_t	*r_ext_max_anisotropy;
+extern cvar_t	*r_hdTextures;
+void R_HD_Apply(image_t *image, const byte *pic, int width, int height, int wrapX, int wrapY);
+void R_HD_Report(void);
+#ifdef HD_MAKE_TABLE
+void R_HD_Table_f(void);
+#endif
+const byte *R_LightScaleTable(void);
 extern cvar_t	*r_forceClampToEdge;
 extern cvar_t	*r_geForce3WorkAround;
 extern cvar_t	*r_reset_tc_array;

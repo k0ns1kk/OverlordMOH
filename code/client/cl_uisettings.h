@@ -23,7 +23,8 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 class UISettingsPanel : public UIWidget
 {
-    int m_held; // control under the button of the mouse, or -1
+    int m_held;     // control under the button of the mouse, or -1
+    int m_textures; // chosen, not applied yet
 
 public:
     CLASS_PROTOTYPE(UISettingsPanel);
@@ -39,6 +40,7 @@ protected:
 
 public:
     UISettingsPanel();
+    void Opened(void);
 };
 
 // Opens the panel from the escape menu
