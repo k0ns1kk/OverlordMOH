@@ -40,6 +40,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "cl_notices.h"
 #include "cl_uinotices.h"
 #include "cl_uiprofiles.h"
+#include "cl_uiaccount.h"
 #include "cl_minimap.h"
 #include "cl_uigamespy.h"
 
@@ -5288,6 +5289,7 @@ void CL_ShutdownUI(void)
     UI_ShutdownHudEditor();
     UI_ShutdownNotices();
     UI_ShutdownProfiles();
+    UI_ShutdownAccount();
     Cmd_RemoveCommand("loadmenu");
     Cmd_RemoveCommand("maplist");
     Cmd_RemoveCommand("dmmapselect");
@@ -5623,6 +5625,7 @@ void CL_InitializeUI(void)
     UI_CreateHudEditor();
     UI_CreateNotices();
     UI_CreateProfiles();
+    UI_CreateAccount();
     Cmd_AddCommand("ovl_mouse", Ovl_TestMouse_f);
     Cmd_AddCommand("ovl_escape", Ovl_TestEscape_f);
     Cmd_AddCommand("ovl_type", Ovl_TestType_f);

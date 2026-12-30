@@ -23,6 +23,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 #include "client.h"
 #include "cl_ui.h"
+#include "cl_account.h"
 #include "cl_uiradar.h"
 #include "cl_hud.h"
 #include "../qcommon/tiki.h"
@@ -777,6 +778,8 @@ void CL_InitCGameDLL( clientGameImport_t *cgi, clientGameExport_t **cge ) {
 	cgi->UI_FontStringWidth			= CL_FontStringWidth;
 	cgi->UI_GetObjectivesTop		= UI_GetObjectivesTop;
 	cgi->UI_GetHighResolutionScale  = UI_GetHighResolutionScale;
+	cgi->PlayerPicture				= Account_PlayerPicture;
+	cgi->PlayerAccount				= Account_PlayerName;
 	cgi->Key_StringToKeynum			= Key_StringToKeynum;
 	cgi->Key_KeynumToBindString		= Key_KeynumToBindString;
 	cgi->Key_GetKeysForCommand		= Key_GetKeysForCommand;

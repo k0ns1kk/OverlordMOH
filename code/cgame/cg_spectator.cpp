@@ -354,7 +354,7 @@ static void SP_DrawTile(int client, int number, float x, float size)
         SP_Box(x, SP_BAR_Y - 2.5f, size, size, spGold);
     }
     SP_Box(x + 2.5f, SP_BAR_Y, inner, inner, own ? spOwnTile : dead ? spDeadTile : spTile[side]);
-    SB_PlayerIcon(team, dead, mid, SP_BAR_Y + inner * 0.54f, inner * 0.80f, dead ? spDead : spTeam[side]);
+    SB_PlayerFace(client, team, dead, mid, SP_BAR_Y + inner * 0.54f, inner * 0.80f, inner * 0.72f, dead ? spDead : spTeam[side]);
     if (!own) {
         SP_Box(x + 2.5f, SP_BAR_Y + inner - 3.0f, inner, 3.0f, dead ? spDead : spTeam[side]);
     }
@@ -512,7 +512,7 @@ static void SP_DrawCard(float center)
         }
 
         SB_Icon(SB_ART "retrato", center, middle - 8.0f, 104.0f, color);
-        SB_PlayerIcon(team, qfalse, center, middle - 9.0f, 68.0f, color);
+        SB_PlayerFace(followed, team, qfalse, center, middle - 8.0f, 68.0f, 88.0f, color);
 
         // At the sides, as big as in any modern game
         SB_Icon(SB_ART "vida", left - 172.0f, middle - 6.0f, 28.0f, SP_HealthColor(health));

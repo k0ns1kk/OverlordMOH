@@ -1783,6 +1783,7 @@ void R_ResetMinimap(void);
 void R_ShutdownMinimap(void);
 void RE_PrepareMinimap(const vec3_t origin, float floor);
 void RE_DrawMinimap(float x, float y, float radius, const vec3_t origin, float yaw, float range);
+qhandle_t RE_RegisterPicture(const char *name, const byte *jpeg, int size);
 void DrawLineLoop(const vec2_t* points, int count, int stipple_factor, int stipple_mask);
 void RE_StretchRaw(int x, int y, int w, int h, int cols, int rows, int components, const byte* data);
 void	RE_UploadCinematic (int w, int h, int cols, int rows, const byte *data, int client, qboolean dirty);

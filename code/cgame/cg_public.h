@@ -365,6 +365,9 @@ functions exported to the main executable
         // Added in 2.0
         float (*UI_GetObjectivesTop)(void);
         void (*UI_GetHighResolutionScale)(vec2_t scale);
+        // Account of a player of this server: 0 and "" when there is none
+        qhandle_t (*PlayerPicture)(int clientNum);
+        const char *(*PlayerAccount)(int clientNum);
 
         int (*Key_StringToKeynum)(const char *str);
         const char *(*Key_KeynumToBindString)(int keyNum);

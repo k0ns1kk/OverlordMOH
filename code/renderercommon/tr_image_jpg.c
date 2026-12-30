@@ -80,6 +80,22 @@ static void R_JPGOutputMessage(j_common_ptr cinfo)
 
 void R_LoadJPG(const char *filename, unsigned char **pic, int *width, int *height)
 {
+	union {
+		byte *b;
+		void *v;
+	} fbuffer;
+	int len;
+
+	len = ri.FS_ReadFile(( char * ) filename, &fbuffer.v);
+	if (!fbuffer.b || len < 0) {
+		return;
+	}
+	R_LoadJPGBuffer(filename, fbuffer.b, len, 0, pic, width, height);
+	ri.FS_FreeFile(fbuffer.v);
+}
+
+void R_LoadJPGBuffer(const char *filename, byte *data, int len, int maxSide, unsigned char **pic, int *width, int *height)
+{
   /* This struct contains the JPEG decompression parameters and pointers to
    * working space (which is allocated as needed by the JPEG library).
    */
@@ -102,24 +118,8 @@ void R_LoadJPG(const char *filename, unsigned char **pic, int *width, int *heigh
   unsigned int row_stride;	/* physical row width in output buffer */
   unsigned int pixelcount, memcount;
   unsigned int sindex, dindex;
-  byte *out;
-  int len;
-	union {
-		byte *b;
-		void *v;
-	} fbuffer;
+  byte * volatile out = NULL;	/* read again after the longjmp */
   byte  *buf;
-
-  /* In this example we want to open the input file before doing anything else,
-   * so that the setjmp() error recovery below can assume the file is open.
-   * VERY IMPORTANT: use "b" option to fopen() if you are on a machine that
-   * requires it in order to read binary files.
-   */
-
-  len = ri.FS_ReadFile ( ( char * ) filename, &fbuffer.v);
-  if (!fbuffer.b || len < 0) {
-	return;
-  }
 
   /* Step 1: allocate and initialize JPEG decompression object */
 
@@ -139,7 +139,9 @@ void R_LoadJPG(const char *filename, unsigned char **pic, int *width, int *heigh
      * We need to clean up the JPEG object, close the input file, and return.
      */
     jpeg_destroy_decompress(&cinfo);
-    ri.FS_FreeFile(fbuffer.v);
+    if (out) {
+      ri.Free(out);
+    }
 
     /* Append the filename to the error for easier debugging */
     ri.Printf(PRINT_ALL, ", loading file %s\n", filename);
@@ -151,7 +153,7 @@ void R_LoadJPG(const char *filename, unsigned char **pic, int *width, int *heigh
 
   /* Step 2: specify data source (eg, a file) */
 
-  jpeg_mem_src(&cinfo, fbuffer.b, len);
+  jpeg_mem_src(&cinfo, data, len);
 
   /* Step 3: read file parameters with jpeg_read_header() */
 
@@ -161,6 +163,13 @@ void R_LoadJPG(const char *filename, unsigned char **pic, int *width, int *heigh
    *   (b) we passed TRUE to reject a tables-only JPEG file as an error.
    * See libjpeg.doc for more info.
    */
+
+  if (maxSide && (cinfo.image_width > (unsigned int)maxSide || cinfo.image_height > (unsigned int)maxSide))
+  {
+    jpeg_destroy_decompress(&cinfo);
+    ri.Printf(PRINT_ALL, "LoadJPG: %s is too large\n", filename);
+    return;
+  }
 
   /* Step 4: set parameters for decompression */
 
@@ -193,7 +202,6 @@ void R_LoadJPG(const char *filename, unsigned char **pic, int *width, int *heigh
     )
   {
     // Free the memory to make sure we don't leak memory
-    ri.FS_FreeFile (fbuffer.v);
     jpeg_destroy_decompress(&cinfo);
   
     ri.Error(ERR_DROP, "LoadJPG: %s has an invalid image format: %dx%d*4=%d, components: %d", filename,
@@ -251,13 +259,6 @@ void R_LoadJPG(const char *filename, unsigned char **pic, int *width, int *heigh
 
   /* This is an important step since it will release a good deal of memory. */
   jpeg_destroy_decompress(&cinfo);
-
-  /* After finish_decompress, we can close the input file.
-   * Here we postpone it until after no more JPEG errors are possible,
-   * so as to simplify the setjmp error logic above.  (Actually, I don't
-   * think that jpeg_destroy can do an error exit, but why assume anything...)
-   */
-  ri.FS_FreeFile (fbuffer.v);
 
   /* At this point you may want to check to see whether any corrupt-data
    * warnings occurred (test whether jerr.pub.num_warnings is nonzero).

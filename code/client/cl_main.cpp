@@ -25,6 +25,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "cl_serverlist.h"
 #include "../server/server.h"
 #include "cl_ui.h"
+#include "cl_account.h"
 #include "../qcommon/tiki.h"
 #include "../qcommon/cm_terrain.h"
 #include "../qcommon/localization.h"
@@ -2844,6 +2845,8 @@ void CL_Frame ( int msec ) {
 
 	cls.realtime += cls.frametime;
 
+	Account_Frame();
+
 	if ( cl_timegraph->integer ) {
 		SCR_DebugGraph ( cls.realFrametime * 0.25 );
 	}
@@ -3814,6 +3817,7 @@ void CL_Init( void ) {
 	Cmd_AddCommand ("stopvideo", CL_StopVideo_f );
 	CL_InitConsoleCommands();
 	CL_InitRef();
+	Account_Init();
 	CL_StartHunkUsers(qfalse);
 
 	SCR_Init ();
@@ -3860,6 +3864,8 @@ void CL_Shutdown(const char* finalmsg, qboolean disconnect, qboolean quit) {
 		return;
 	
 	Com_Printf( "----- Client Shutdown (%s) -----\n", finalmsg );
+
+	Account_Shutdown();
 
 	if ( recursive ) {
 		printf ("recursive shutdown\n");

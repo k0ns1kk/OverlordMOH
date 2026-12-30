@@ -130,6 +130,8 @@ typedef struct {
     // The map from above around a place. Only before the 3D view of the frame
     void    (*PrepareMinimap)(const vec3_t origin, float floor);
     void    (*DrawMinimap)(float x, float y, float radius, const vec3_t origin, float yaw, float range);
+    // A picture of a player as a circle. The JPEG is only read the first time. 0 when it is not valid
+    qhandle_t (*RegisterPicture)(const char *name, const byte *jpeg, int size);
 	void	(*DrawStretchPic) ( float x, float y, float w, float h, 
 		float s1, float t1, float s2, float t2, qhandle_t hShader );	// 0 = white
 	void	(*DrawStretchPic2)(float x, float y, float w, float h, float s1, float t1, float s2, float t2, float sx, float sy, qhandle_t hShader);

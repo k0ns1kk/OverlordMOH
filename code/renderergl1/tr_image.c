@@ -2658,6 +2658,53 @@ qboolean R_ImageExists(const char* name) {
 
 /*
 ================
+RE_RegisterPicture
+
+Picture of a player, from memory and not from a file. Its corners are made transparent
+================
+*/
+#define PICTURE_MAX_SIDE 256
+qhandle_t RE_RegisterPicture(const char *name, const byte *jpeg, int size) {
+	char	fileName[MAX_QPATH];
+	image_t	*image;
+	byte	*pic = NULL;
+	int		width = 0, height = 0, x, y;
+
+	Com_sprintf(fileName, sizeof(fileName), "%s.tga", name);
+	for (image = hashTable[generateHashValue(fileName)]; image; image = image->next) {
+		if (!strcmp(fileName, image->imgName)) {
+			return RE_RegisterShaderNoMip(name);
+		}
+	}
+
+	R_LoadJPGBuffer(name, (byte *)jpeg, size, PICTURE_MAX_SIDE, &pic, &width, &height);
+	if (pic) {
+		for (y = 0; y < height; y++) {
+			for (x = 0; x < width; x++) {
+				const float dx = (x + 0.5f) * 2.0f / width - 1.0f;
+				const float dy = (y + 0.5f) * 2.0f / height - 1.0f;
+				const float edge = (1.0f - sqrt(dx * dx + dy * dy)) * width * 0.25f;
+
+				pic[(y * width + x) * 4 + 3] = (byte)(Com_Clamp(0.0f, 1.0f, edge) * 255.0f);
+			}
+		}
+	} else {
+		// a transparent one, so that it is not read again on each frame
+		width = height = 8;
+		pic = ri.Malloc(width * height * 4);
+		Com_Memset(pic, 0, width * height * 4);
+	}
+
+	R_CreateImageOld(
+		fileName, pic, width, height, 1, 1, qfalse, qtrue, qtrue, 0,
+		haveClampToEdge ? GL_CLAMP_TO_EDGE : GL_CLAMP, haveClampToEdge ? GL_CLAMP_TO_EDGE : GL_CLAMP
+	);
+	ri.Free(pic);
+	return RE_RegisterShaderNoMip(name);
+}
+
+/*
+================
 R_CreateDlightImage
 ================
 */

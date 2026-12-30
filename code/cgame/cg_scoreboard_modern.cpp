@@ -520,6 +520,24 @@ void SB_PlayerIcon(int team, qboolean dead, float x, float y, float size, const 
     }
 }
 
+void SB_PlayerFace(int client, int team, qboolean dead, float x, float y, float helmet, float picture, const float *color)
+{
+    static const vec4_t alive  = {1.0f, 1.0f, 1.0f, 1.0f};
+    static const vec4_t fallen = {0.45f, 0.45f, 0.45f, 0.85f};
+    static const vec4_t cross  = {0.96f, 0.95f, 0.92f, 1.0f};
+    const qhandle_t     shader = cgi.PlayerPicture(client);
+
+    if (!shader) {
+        SB_PlayerIcon(team, dead, x, y, helmet, color);
+        return;
+    }
+    cgi.R_SetColor(dead ? fallen : alive);
+    SB_Part(x - picture * 0.5f, y - picture * 0.5f, picture, picture, 0.0f, 0.0f, 1.0f, 1.0f, shader);
+    if (dead) {
+        SB_Icon(SB_ART "tachado", x, y, picture * 0.7f, cross);
+    }
+}
+
 static void SB_DrawRow(const sbRow_t *row, int team, float x, float y, float h)
 {
     const qboolean own    = (qboolean)(cg.snap && row->clientNum == cg.snap->ps.clientNum);
@@ -552,8 +570,8 @@ static void SB_DrawRow(const sbRow_t *row, int team, float x, float y, float h)
         SB_Box(x + 2.0f, y + 1.0f, SB_TEAM_WIDTH - 4.0f, h - 1.0f, sbOver);
     }
 
-    SB_PlayerIcon(
-        team, row->dead, x + SB_COL_ICON, middle, 30.0f * size, row->dead ? sbDead : team == TEAM_AXIS ? sbAxisIcon : team == TEAM_ALLIES ? sbAlliesIcon : sbFreeIcon
+    SB_PlayerFace(
+        row->clientNum, team, row->dead, x + SB_COL_ICON, middle, 30.0f * size, 34.0f * size, row->dead ? sbDead : team == TEAM_AXIS ? sbAxisIcon : team == TEAM_ALLIES ? sbAlliesIcon : sbFreeIcon
     );
     SB_TextFit(
         &sbText,

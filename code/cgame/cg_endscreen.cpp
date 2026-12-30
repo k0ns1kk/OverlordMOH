@@ -200,7 +200,7 @@ static void EN_DrawBest(const sbRow_t *row, int index, float x, float y, float w
     SB_Frame(SB_ART "borde", x, y, w, h, 12.0f, index ? enLine : enGold);
 
     SB_Text(&sbTitle, va("%i\xBA", index + 1), x + 22.0f, y + 34.0f, 34.0f, SB_LEFT, enPlaces[index]);
-    SB_PlayerIcon(side == 2 ? TEAM_AXIS : TEAM_ALLIES, qfalse, x + 96.0f, y + 34.0f, 40.0f, enSides[side]);
+    SB_PlayerFace(row->clientNum, side == 2 ? TEAM_AXIS : TEAM_ALLIES, qfalse, x + 96.0f, y + 34.0f, 40.0f, 42.0f, enSides[side]);
     SB_TextFit(
         &sbTitle, cg.clientinfo[row->clientNum].name, x + 124.0f, y + 34.0f, 25.0f, w - 140.0f,
         row->clientNum == cg.snap->ps.clientNum ? enGold : enWhite

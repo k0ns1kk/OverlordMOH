@@ -1957,6 +1957,7 @@ refexport_t *GetRefAPI ( int apiVersion, refimport_t *rimp ) {
 	re.Set2DTransform = Set2DTransform;
 	re.PrepareMinimap = RE_PrepareMinimap;
 	re.DrawMinimap = RE_DrawMinimap;
+	re.RegisterPicture = RE_RegisterPicture;
 	re.DrawLineLoop = DrawLineLoop;
 	re.DrawString = R_DrawString;
 	re.GetFontHeight = R_GetFontHeight;

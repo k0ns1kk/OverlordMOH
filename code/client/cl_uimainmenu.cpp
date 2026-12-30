@@ -26,6 +26,8 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "cl_ui.h"
 #include "cl_uidraw.h"
 #include "cl_uimainmenu.h"
+#include "cl_uiaccount.h"
+#include "cl_account.h"
 
 #define MENU_X      92.0f
 #define MENU_Y      350.0f // middle of the first option
@@ -55,6 +57,7 @@ enum {
 typedef enum {
     MC_OPTION, // of the list at the left
     MC_LINK,   // small one at the bottom
+    MC_ACCOUNT,
     MC_CHOICE, // one of several, value is its number
     MC_BUTTON
 } menuControlType_t;
@@ -70,6 +73,7 @@ typedef enum {
     MA_NOTICES,
     MA_DISCONNECT,
     MA_QUIT,
+    MA_ACCOUNT,
     MA_ORIGINAL,
     MA_MODERN,
     MA_MODE,
@@ -325,6 +329,7 @@ int UIMainPanel::BuildControls(void)
             y += pitch;
         }
     }
+    Menu_Add(MC_ACCOUNT, MA_ACCOUNT, 0, "", MENU_X - 6.0f, 800.0f, 380.0f, 64.0f);
     Menu_Add(MC_LINK, MA_ORIGINAL, 0, "Campa\xF1" "a y men\xFA original", MENU_X, 876.0f, 260.0f, 30.0f);
 
     if (m_page == PAGE_PLAY) {
@@ -427,6 +432,9 @@ void UIMainPanel::Activate(int index)
         break;
     case MA_BACK:
         UI_ForceMenuOff(true);
+        break;
+    case MA_ACCOUNT:
+        Menu_Run("cuenta\n");
         break;
     case MA_DISCONNECT:
         Menu_Run("disconnect\n");
@@ -538,7 +546,6 @@ void UIMainPanel::Draw(void)
         Ovl_Text("Cliente de la", MENU_X, 150.0f, 34.0f, 0.0f, menuCream);
         Ovl_Text("COMUNIDAD", MENU_X - 3.0f, 200.0f, 66.0f, 0.0f, menuWhite, qtrue);
         Ovl_Box(MENU_X, 252.0f, 74.0f, 4.0f, menuGold);
-        Ovl_Text(va("Jugando como %s", Cvar_VariableString("name")), MENU_X, 836.0f, 19.0f, 0.0f, menuGray);
     }
 
     if (!m_original && m_page != PAGE_NONE) {
@@ -574,6 +581,17 @@ void UIMainPanel::Draw(void)
                 Ovl_Box(x - 24.0f, y + 5.0f, 5.0f, h - 10.0f, menuGold);
             }
             Ovl_Text(control->label, x, middle, Menu_InGame() ? 34.0f : 40.0f, 0.0f, lit || open ? menuGold : menuWhite, qtrue);
+        } else if (control->type == MC_ACCOUNT) {
+            const accountInfo_t info   = Account_Info();
+            const qboolean      signed_ = (qboolean)(info.state == ACCOUNT_SIGNED);
+
+            UI_DrawOwnPicture(x + 32.0f, middle, 64.0f);
+            Ovl_TextFit(
+                signed_ ? info.name : "Conectar con Overlord", x + 78.0f, middle - 12.0f, 23.0f, w - 80.0f, lit ? menuGold : menuWhite
+            );
+            Ovl_TextFit(
+                va("Jugando como %s", Cvar_VariableString("name")), x + 78.0f, middle + 15.0f, 17.0f, w - 80.0f, menuGray
+            );
         } else if (control->type == MC_LINK) {
             Ovl_Text(control->label, x, middle, 19.0f, 0.0f, lit ? menuGold : menuGray);
         } else if (control->type == MC_CHOICE) {

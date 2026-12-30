@@ -116,6 +116,7 @@ void SB_DrawProfile(const sbRow_t *row, float x, float y, float w, float h)
     const float      middle = x + w * 0.5f;
     float            pixels = 26.0f;
     int              kills, deaths;
+    const char      *account;
 
     if (strcmp(stats->name, name)) {
         // of somebody else that had this place
@@ -125,8 +126,13 @@ void SB_DrawProfile(const sbRow_t *row, float x, float y, float w, float h)
     kills  = rounds ? stats->kills : row->kills;
     deaths = rounds ? stats->deaths : row->total;
 
+    account = cgi.PlayerAccount(row->clientNum);
+    if (cgi.PlayerPicture(row->clientNum)) {
+        SB_PlayerFace(row->clientNum, 0, qfalse, middle, y + 62.0f, 0.0f, 83.0f, prOpaque);
+    } else {
+        SB_PlayerIcon(side == 2 ? TEAM_AXIS : TEAM_ALLIES, row->dead, middle, y + 60.0f, 54.0f, prSides[side]);
+    }
     SB_Icon(SB_ART "mapa-aro", middle, y + 62.0f, 96.0f, prOpaque);
-    SB_PlayerIcon(side == 2 ? TEAM_AXIS : TEAM_ALLIES, row->dead, middle, y + 60.0f, 54.0f, prSides[side]);
 
     while (pixels > 15.0f && SB_TextWidth(&sbTitle, name, pixels) > w - 2.0f * PR_PAD) {
         pixels -= 1.0f;
@@ -170,5 +176,5 @@ void SB_DrawProfile(const sbRow_t *row, float x, float y, float w, float h)
 
     PR_Line(x, y + 400.0f, w);
     PR_Weapons(stats, x, y + 424.0f, w);
-    SB_Text(&sbText, "Contado desde que entraste", middle, y + h - 16.0f, 15.0f, SB_CENTER, prGray);
+    SB_Text(&sbText, *account ? va("Overlord: %s", account) : "Contado desde que entraste", middle, y + h - 16.0f, 15.0f, SB_CENTER, prGray);
 }
