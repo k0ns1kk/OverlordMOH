@@ -699,6 +699,9 @@ static int CG_CalcViewValues(void)
         // since 2.0: also copy location data for sound
         VectorCopy(cg.refdef.vieworg, cg.SoundOrg);
         AnglesToAxis(cg.refdefViewAngles, cg.SoundAxis);
+    } else {
+        // Playing again, the own hands come back
+        CG_ResetSpectatorEyes();
     }
 
     // position eye reletive to origin

@@ -963,6 +963,7 @@ qboolean CG_LightStyleColor(int style, int realtime, vec4_t color, qboolean clam
 
     qboolean    CG_SpectatorEyesActive(void);
     qboolean    CG_SpectatorEyesView(vec3_t origin, vec3_t angles);
+    void        CG_ResetSpectatorEyes(void);
     void        CG_ToggleSpectatorEyes(void);
     void        CG_PlaceSpectatorHands(refEntity_t *model);
     void        CG_GetViewWeapon(viewWeapon_t *view);

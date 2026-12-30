@@ -85,6 +85,11 @@ qboolean CG_SpectatorEyesActive(void)
     return (qboolean)(eyes.client != -1);
 }
 
+void CG_ResetSpectatorEyes(void)
+{
+    eyes.client = -1;
+}
+
 // The player whose hands are seen
 int CG_ViewClientNum(void)
 {
