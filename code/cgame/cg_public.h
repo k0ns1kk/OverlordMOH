@@ -519,6 +519,10 @@ functions exported to the main executable
 
         qboolean (*CG_Command_ProcessFile)(const char *name, qboolean quiet, dtiki_t *curTiki);
 
+        // Added in OPM
+        //  Drawn after the HUD, the chat and the other widgets
+        void (*CG_DrawTopLayer)(void);
+
     } clientGameExport_t;
 
 #ifdef CGAME_DLL

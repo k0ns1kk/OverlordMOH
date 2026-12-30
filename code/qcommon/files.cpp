@@ -32,6 +32,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "q_shared.h"
 #include "qcommon.h"
 #include "unzip.h"
+#include "ui_assets.h"
 
 #ifndef _WIN32
 #   include <sys/types.h>
@@ -1945,6 +1946,22 @@ long FS_ReadFileEx( const char *qpath, void **buffer, qboolean quiet ) {
 		}
 	} else {
 		isConfig = qfalse;
+	}
+
+	// interface assets are part of the program
+	if ( ( len = UI_AssetSize( qpath ) ) >= 0 ) {
+		if ( buffer ) {
+			fs_loadCount++;
+			fs_loadStack++;
+
+			buf = (byte*)Hunk_AllocateTempMemory(len+1);
+			*buffer = buf;
+			if ( !UI_ReadAsset( qpath, buf ) ) {
+				Com_Error( ERR_FATAL, "Damaged interface asset %s", qpath );
+			}
+			buf[len] = 0;
+		}
+		return len;
 	}
 
 	// look for it in the filesystem or pack files

@@ -2403,6 +2403,14 @@ void UI_Update(void)
     }
 
     uWinMan.UpdateViews();
+
+    // the scoreboard covers the HUD, but not the menus nor the console
+    if (cge && clc.state == CA_ACTIVE && view3d->getShow() && !menuManager.CurrentMenu()
+        && !(fakk_console && fakk_console->getShow())) {
+        re.Set2DWindow(0, 0, uid.vidWidth, uid.vidHeight, 0, uid.vidWidth, uid.vidHeight, 0, -1, 1);
+        re.Scissor(0, 0, uid.vidWidth, uid.vidHeight);
+        cge->CG_DrawTopLayer();
+    }
 }
 
 /*

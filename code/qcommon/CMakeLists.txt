@@ -77,6 +77,7 @@ set(SOURCES_COMMON
 	"${CMAKE_SOURCE_DIR}/code/qcommon/q_math.c"
 	"${CMAKE_SOURCE_DIR}/code/qcommon/q_shared.c"
 	"${CMAKE_SOURCE_DIR}/code/qcommon/unzip.c"
+	"${CMAKE_SOURCE_DIR}/code/qcommon/ui_assets.c"
 	# Gamespy
 	"${CMAKE_SOURCE_DIR}/code/gamespy/q_gamespy.c"
 )

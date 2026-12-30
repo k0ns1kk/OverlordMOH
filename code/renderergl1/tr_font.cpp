@@ -521,7 +521,12 @@ void R_LoadFontShader(fontheader_sgl_t* font)
     save = r_sequencenumber;
     r_sequencenumber = -1;
     Com_sprintf(filename, sizeof(filename), "gfx/fonts/%s", font->name);
-    font->shader = R_FindShader(filename, -1, qfalse, qfalse, qfalse, qfalse);
+    if (!Q_stricmpn(font->name, "ovl-", 4)) {
+        // built-in fonts have no shader script
+        font->shader = R_FindShader(filename, LIGHTMAP_2D, qfalse, qfalse, qfalse, qfalse);
+    } else {
+        font->shader = R_FindShader(filename, -1, qfalse, qfalse, qfalse, qfalse);
+    }
     r_sequencenumber = save;
 
     if (!font->shader) {

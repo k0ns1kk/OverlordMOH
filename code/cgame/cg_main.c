@@ -830,6 +830,7 @@ clientGameExport_t *GetCGameAPI(void)
     cge.CG_PermanentTreadMarkDecal  = CG_PermanentTreadMarkDecal;
     cge.CG_PermanentUpdateTreadMark = CG_PermanentUpdateTreadMark;
     cge.CG_Command_ProcessFile      = CG_Command_ProcessFile;
+    cge.CG_DrawTopLayer             = CG_DrawModernScoreboard;
     cge.CG_ProcessInitCommands      = CG_ProcessInitCommands;
     cge.CG_EndTiki                  = CG_EndTiki;
     cge.CG_GetParent                = CG_GetParent;

@@ -21,26 +21,37 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 */
 
 // DESCRIPTION:
-// Modern scoreboard, drawn by cgame instead of the menu-based list
+// Modern scoreboard, drawn by cgame instead of the menu-based list.
+// Its images and fonts are built into the program, see qcommon/ui_assets.c
 
 #include "cg_local.h"
 
-#define SB_MAX_ROWS     MAX_CLIENTS
-#define SB_WIDTH        540.0f
-#define SB_TOP          98.0f // below the compass and the chat
-#define SB_MARGIN       10.0f
-#define SB_TEAM_WIDTH   82.0f
-#define SB_HEADER       34.0f
-#define SB_COLUMNS      14.0f
-#define SB_OBJECTIVE    15.0f
-#define SB_GAP          8.0f
-#define SB_FOOTER       18.0f
-#define SB_ROW_MAX      15.0f
-#define SB_ROW_MIN      6.5f
-#define SB_TEAM_MIN     62.0f
-#define SB_COL_TIME     120.0f
-#define SB_COL_KILLS    64.0f
-#define SB_COL_TOTAL    14.0f
+// All positions are in a screen of 941 units high, and scaled at the end
+#define SB_SCREEN_HEIGHT 941.0f
+#define SB_WIDTH         1358.0f
+#define SB_TOP           79.0f
+#define SB_HEADER        102.0f
+#define SB_PADDING       20.0f
+#define SB_CARD_WIDTH    243.0f
+#define SB_TEAM_X        284.0f
+#define SB_TEAM_WIDTH    1058.0f
+#define SB_TEAM_HEADER   50.0f
+#define SB_TEAM_GAP      25.0f
+#define SB_FOOTER        34.0f
+#define SB_ROW_MAX       31.4f
+#define SB_ROW_MIN       12.0f
+#define SB_BODY_MIN      530.0f
+
+// Columns, from the left side of the team table
+#define SB_COL_ARROW 27.0f
+#define SB_COL_ICON  74.0f
+#define SB_COL_NAME  114.0f
+#define SB_COL_PING  647.0f
+#define SB_COL_TIME  772.0f
+#define SB_COL_KILLS 898.0f
+#define SB_COL_TOTAL 1006.0f
+
+#define SB_ART "textures/ovl/marcador/"
 
 typedef struct {
     int      clientNum;
@@ -53,27 +64,67 @@ typedef struct {
 } sbRow_t;
 
 typedef struct {
-    sbRow_t rows[SB_MAX_ROWS];
-    int     numRows;
-    int     teamScore[2];
+    sbRow_t  rows[MAX_CLIENTS];
+    int      numRows;
+    int      teamScore[2];
     qboolean received;
 } sbData_t;
 
+typedef struct {
+    const char *name;
+    float       unitsPerPixel; // size of the letters in the atlas
+    float       height;
+} sbFont_t;
+
+typedef enum {
+    SB_LEFT,
+    SB_CENTER
+} sbAlign_t;
+
 static sbData_t sb;
 static cvar_t  *cg_modernScoreboard;
+static float    sbScale;
 
-// All coordinates below are in a 480 units high screen
-static float sbScale;
+static const sbFont_t sbText  = {"ovl-texto", 10.5f, 14.0f};
+static const sbFont_t sbTitle = {"ovl-titulo", 14.5f, 19.0f};
 
-static const vec4_t sbWhite      = {0.94f, 0.94f, 0.92f, 1.0f};
-static const vec4_t sbGray       = {0.62f, 0.64f, 0.66f, 1.0f};
-static const vec4_t sbDead       = {0.46f, 0.47f, 0.49f, 1.0f};
-static const vec4_t sbPanel      = {0.09f, 0.10f, 0.11f, 0.90f};
-static const vec4_t sbAllies     = {0.22f, 0.27f, 0.33f, 0.75f};
-static const vec4_t sbAxis       = {0.33f, 0.24f, 0.22f, 0.75f};
-static const vec4_t sbNeutral    = {0.24f, 0.26f, 0.28f, 0.75f};
-static const vec4_t sbOwn        = {0.76f, 0.47f, 0.19f, 0.95f};
-static const vec4_t sbDim        = {0.09f, 0.10f, 0.11f, 0.62f};
+static const vec4_t sbWhite  = {0.94f, 0.94f, 0.91f, 1.0f};
+static const vec4_t sbCream  = {0.91f, 0.86f, 0.77f, 1.0f};
+static const vec4_t sbGray   = {0.72f, 0.70f, 0.66f, 1.0f};
+static const vec4_t sbDead   = {0.45f, 0.46f, 0.47f, 1.0f};
+static const vec4_t sbLine   = {0.50f, 0.45f, 0.36f, 0.55f};
+static const vec4_t sbOpaque = {1.0f, 1.0f, 1.0f, 1.0f};
+static const vec4_t sbSepia  = {0.36f, 0.24f, 0.10f, 0.32f};
+
+typedef struct {
+    const char *header;
+    const char *badge;
+    const char *watermark;
+    vec4_t      fill;
+    vec4_t      stripe;
+    vec4_t      line;
+} sbStyle_t;
+
+static const sbStyle_t sbStyles[3] = {
+    {SB_ART "aliados",
+     SB_ART "insignia-aliados",
+     SB_ART "marca-aliados",
+     {0.035f, 0.060f, 0.090f, 0.96f},
+     {0.35f, 0.55f, 0.75f, 0.10f},
+     {0.28f, 0.42f, 0.56f, 0.75f}},
+    {SB_ART "eje",
+     SB_ART "insignia-eje",
+     SB_ART "marca-eje",
+     {0.085f, 0.045f, 0.045f, 0.96f},
+     {0.75f, 0.45f, 0.40f, 0.09f},
+     {0.50f, 0.29f, 0.27f, 0.75f}},
+    {SB_ART "neutro",
+     NULL,
+     NULL,
+     {0.070f, 0.070f, 0.070f, 0.96f},
+     {0.70f, 0.70f, 0.70f, 0.08f},
+     {0.45f, 0.43f, 0.40f, 0.75f}},
+};
 
 static void SB_Box(float x, float y, float w, float h, const vec4_t color)
 {
@@ -81,42 +132,79 @@ static void SB_Box(float x, float y, float w, float h, const vec4_t color)
     cgi.R_DrawBox(x * sbScale, y * sbScale, w * sbScale, h * sbScale);
 }
 
-static void SB_Pic(float x, float y, float size, const char *shader, float alpha)
+static void SB_Part(float x, float y, float w, float h, float s1, float t1, float s2, float t2, qhandle_t shader)
 {
-    vec4_t color = {1.0f, 1.0f, 1.0f, alpha};
-
-    cgi.R_SetColor(color);
-    cgi.R_DrawStretchPic(
-        x * sbScale, y * sbScale, size * sbScale, size * sbScale, 0, 0, 1, 1, cgi.R_RegisterShader(shader)
-    );
+    cgi.R_DrawStretchPic(x * sbScale, y * sbScale, w * sbScale, h * sbScale, s1, t1, s2, t2, shader);
 }
 
-static float SB_TextWidth(fontheader_t *font, const char *text, float size)
+static void SB_Pic(const char *name, float x, float y, float w, float h, const vec4_t color)
 {
-    return cgi.UI_FontStringWidth(font, text, -1) * size;
+    const qhandle_t shader = cgi.R_RegisterShaderNoMip(name);
+
+    if (shader) {
+        cgi.R_SetColor(color);
+        SB_Part(x, y, w, h, 0, 0, 1, 1, shader);
+    }
 }
 
-// align: 0 = left, 1 = center, 2 = right
-static void SB_Text(fontheader_t *font, const char *text, float x, float y, float size, int align, const vec4_t color)
+// Square image from its center
+static void SB_Icon(const char *name, float x, float y, float size, const vec4_t color)
 {
-    vec2_t virtualScale;
+    SB_Pic(name, x - size * 0.5f, y - size * 0.5f, size, size, color);
+}
 
-    if (!font || !text[0]) {
+// Frame whose corners keep their size
+static void SB_Frame(const char *name, float x, float y, float w, float h, float corner, const vec4_t color)
+{
+    const qhandle_t shader = cgi.R_RegisterShaderNoMip(name);
+    const float     px[4]  = {x, x + corner, x + w - corner, x + w};
+    const float     py[4]  = {y, y + corner, y + h - corner, y + h};
+    const float     tex[4] = {0.0f, 0.375f, 0.625f, 1.0f};
+    int             i, j;
+
+    if (!shader) {
         return;
     }
 
-    if (align) {
-        x -= SB_TextWidth(font, text, size) * (align == 1 ? 0.5f : 1.0f);
+    cgi.R_SetColor(color);
+    for (i = 0; i < 3; i++) {
+        for (j = 0; j < 3; j++) {
+            SB_Part(
+                px[i], py[j], px[i + 1] - px[i], py[j + 1] - py[j], tex[i], tex[j], tex[i + 1], tex[j + 1], shader
+            );
+        }
+    }
+}
+
+static float SB_TextWidth(const sbFont_t *font, const char *text, float pixels)
+{
+    return cgi.UI_FontStringWidth(cgi.R_LoadFont(font->name), text, -1) * pixels / font->unitsPerPixel;
+}
+
+// y is the middle of the line
+static void
+SB_Text(const sbFont_t *font, const char *text, float x, float y, float pixels, sbAlign_t align, const vec4_t color)
+{
+    fontheader_t *header = cgi.R_LoadFont(font->name);
+    const float   size   = pixels / font->unitsPerPixel;
+    vec2_t        virtualScale;
+
+    if (!header || !text[0]) {
+        return;
+    }
+
+    if (align == SB_CENTER) {
+        x -= SB_TextWidth(font, text, pixels) * 0.5f;
     }
 
     virtualScale[0] = virtualScale[1] = size * sbScale;
     cgi.R_SetColor(color);
-    cgi.R_DrawString(font, text, x / size, y / size, -1, virtualScale);
+    cgi.R_DrawString(header, text, x / size, y / size - font->height * 0.5f, -1, virtualScale);
 }
 
 // Shortens the text until it fits, so that long names never run into the columns
 static void SB_TextFit(
-    fontheader_t *font, const char *text, float x, float y, float size, float maxWidth, const vec4_t color
+    const sbFont_t *font, const char *text, float x, float y, float pixels, float maxWidth, const vec4_t color
 )
 {
     char   buffer[256];
@@ -124,11 +212,51 @@ static void SB_TextFit(
 
     Q_strncpyz(buffer, text, sizeof(buffer));
     len = strlen(buffer);
-    while (len > 0 && SB_TextWidth(font, buffer, size) > maxWidth) {
+    while (len > 0 && SB_TextWidth(font, buffer, pixels) > maxWidth) {
         buffer[--len] = 0;
     }
 
-    SB_Text(font, buffer, x, y, size, 0, color);
+    SB_Text(font, buffer, x, y, pixels, SB_LEFT, color);
+}
+
+// Splits the text in lines by its spaces, returns the position after the last one
+static float SB_TextWrap(const char *text, float x, float y, float pixels, float maxWidth, float lineHeight)
+{
+    char line[256];
+
+    line[0] = 0;
+    while (*text) {
+        char   word[128];
+        char   test[256];
+        size_t len = 0;
+
+        while (*text == ' ') {
+            text++;
+        }
+        while (*text && *text != ' ') {
+            if (len < sizeof(word) - 1) {
+                word[len++] = *text;
+            }
+            text++;
+        }
+        word[len] = 0;
+
+        Com_sprintf(test, sizeof(test), "%s%s%s", line, line[0] ? " " : "", word);
+        if (line[0] && SB_TextWidth(&sbText, test, pixels) > maxWidth) {
+            SB_Text(&sbText, line, x, y, pixels, SB_LEFT, sbWhite);
+            y += lineHeight;
+            Q_strncpyz(line, word, sizeof(line));
+        } else {
+            Q_strncpyz(line, test, sizeof(line));
+        }
+    }
+
+    if (line[0]) {
+        SB_Text(&sbText, line, x, y, pixels, SB_LEFT, sbWhite);
+        y += lineHeight;
+    }
+
+    return y;
 }
 
 qboolean CG_UseModernScoreboard(void)
@@ -190,7 +318,7 @@ void CG_ParseModernScores(void)
             continue;
         }
 
-        if (clientNum < MAX_CLIENTS && sb.numRows < SB_MAX_ROWS) {
+        if (clientNum < MAX_CLIENTS && sb.numRows < MAX_CLIENTS) {
             const int first = arg + (teams ? 2 : 1);
 
             row            = &sb.rows[sb.numRows++];
@@ -249,25 +377,15 @@ static const char *SB_GameTypeName(void)
     }
 }
 
-static void SB_DrawRow(const sbRow_t *row, float x, float y, float w, float h, const vec4_t back)
+static qboolean SB_IsSpectator(const sbRow_t *row)
 {
-    fontheader_t *font = cgi.R_LoadFont("verdana-14");
-    const float   size = (h - 1.0f) / SB_ROW_MAX * 0.72f;
-    const float   ty   = y + (h - 1.0f) * 0.5f - 8.0f * size;
-    const float  *color;
-    const qboolean own = (qboolean)(cg.snap && row->clientNum == cg.snap->ps.clientNum);
+    return (qboolean)(cgs.gametype > GT_FFA && row->team != TEAM_ALLIES && row->team != TEAM_AXIS);
+}
 
-    color = row->dead ? sbDead : sbWhite;
-    SB_Box(x, y, w, h - 1.0f, own ? sbOwn : back);
-    if (own) {
-        color = sbWhite;
-    }
-
-    SB_Text(font, row->ping, x + 24.0f, ty, size, 2, own ? sbWhite : sbGray);
-    SB_TextFit(font, cg.clientinfo[row->clientNum].name, x + 34.0f, ty, size, w - 34.0f - SB_COL_TIME - 34.0f, color);
-    SB_Text(font, row->time, x + w - SB_COL_TIME, ty, size, 2, color);
-    SB_Text(font, va("%i", row->kills), x + w - SB_COL_KILLS, ty, size, 2, color);
-    SB_Text(font, va("%i", row->total), x + w - SB_COL_TOTAL, ty, size, 2, color);
+// team 0 is everybody in a free-for-all match
+static qboolean SB_InTeam(const sbRow_t *row, int team)
+{
+    return (qboolean)(!team || row->team == team);
 }
 
 static void SB_CountTeam(int team, int *players, int *alive)
@@ -276,7 +394,7 @@ static void SB_CountTeam(int team, int *players, int *alive)
 
     *players = *alive = 0;
     for (i = 0; i < sb.numRows; i++) {
-        if (sb.rows[i].team == team) {
+        if (SB_InTeam(&sb.rows[i], team)) {
             (*players)++;
             if (!sb.rows[i].dead) {
                 (*alive)++;
@@ -290,173 +408,323 @@ static float SB_TeamHeight(int team, float rowHeight)
     int players, alive;
 
     SB_CountTeam(team, &players, &alive);
-    return Q_max(SB_OBJECTIVE + players * rowHeight, SB_TEAM_MIN);
+    // An empty team still shows some of its table
+    return SB_TEAM_HEADER + Q_max(players, 1) * rowHeight;
 }
 
-static void SB_DrawTeam(int team, float x, float y, float w, float rowHeight)
+static void SB_DrawPing(const char *ping, float x, float y, float size)
 {
-    const qboolean allies = (qboolean)(team == TEAM_ALLIES);
-    fontheader_t  *title  = cgi.R_LoadFont("facfont-20");
-    fontheader_t  *font   = cgi.R_LoadFont("verdana-14");
-    const float    center = x + SB_TEAM_WIDTH * 0.5f - 4.0f;
-    const float    left   = x + SB_TEAM_WIDTH;
-    char           objective[256];
+    static const vec4_t good = {0.36f, 0.83f, 0.09f, 1.0f};
+    static const vec4_t fair = {0.92f, 0.78f, 0.15f, 1.0f};
+    static const vec4_t bad  = {0.88f, 0.25f, 0.15f, 1.0f};
+    static const vec4_t off  = {1.0f, 1.0f, 1.0f, 0.14f};
+    const int           value = atoi(ping); // "bot" is 0
+    const int           bars  = value < 80 ? 4 : value < 140 ? 3 : value < 220 ? 2 : 1;
+    const float        *color = bars >= 3 ? good : bars == 2 ? fair : bad;
+    int                 i;
+
+    for (i = 0; i < 4; i++) {
+        const float h = (5.0f + i * 4.0f) * size;
+
+        SB_Box(x + (i * 5.2f - 10.0f) * size, y + 8.5f * size - h, 4.0f * size, h, i < bars ? color : off);
+    }
+}
+
+static void SB_DrawRow(const sbRow_t *row, float x, float y, float h)
+{
+    const qboolean own    = (qboolean)(cg.snap && row->clientNum == cg.snap->ps.clientNum);
+    const float   *color  = row->dead ? sbDead : sbWhite;
+    const float    size   = h / SB_ROW_MAX;
+    const float    pixels = 21.0f * size;
+    const float    middle = y + h * 0.5f;
+    const vec4_t   faded  = {1.0f, 1.0f, 1.0f, row->dead ? 0.35f : 1.0f};
+
+    if (own) {
+        SB_Pic(SB_ART "propia", x, y, SB_TEAM_WIDTH, h, sbOpaque);
+        SB_Icon(SB_ART "flecha", x + SB_COL_ARROW, middle, 25.0f * size, sbOpaque);
+        if (row->dead) {
+            color = sbGray;
+        }
+    }
+
+    SB_Icon(SB_ART "soldado", x + SB_COL_ICON, middle, 27.0f * size, faded);
+    SB_TextFit(
+        &sbText,
+        cg.clientinfo[row->clientNum].name,
+        x + SB_COL_NAME,
+        middle,
+        pixels,
+        SB_COL_PING - SB_COL_NAME - 40.0f,
+        color
+    );
+    SB_DrawPing(row->ping, x + SB_COL_PING, middle, size);
+    SB_Text(&sbText, row->time, x + SB_COL_TIME, middle, pixels, SB_CENTER, color);
+    SB_Text(&sbText, va("%i", row->kills), x + SB_COL_KILLS, middle, pixels, SB_CENTER, color);
+    SB_Text(&sbText, va("%i", row->total), x + SB_COL_TOTAL, middle, pixels, SB_CENTER, color);
+}
+
+static void SB_DrawColumnNames(float x, float y)
+{
+    SB_Text(&sbText, "Ping", x + SB_COL_PING - 8.0f, y, 19.0f, SB_CENTER, sbWhite);
+    SB_Icon(SB_ART "reloj", x + SB_COL_TIME - 36.0f, y, 20.0f, sbWhite);
+    SB_Text(&sbText, "Tiempo", x + SB_COL_TIME - 16.0f, y, 19.0f, SB_LEFT, sbWhite);
+    SB_Icon(SB_ART "craneo", x + SB_COL_KILLS - 27.0f, y, 21.0f, sbWhite);
+    SB_Text(&sbText, "Kills", x + SB_COL_KILLS - 8.0f, y, 19.0f, SB_LEFT, sbWhite);
+    if (cgs.gametype > GT_TEAM) {
+        SB_Icon(SB_ART "suma", x + SB_COL_TOTAL - 30.0f, y, 19.0f, sbWhite);
+        SB_Text(&sbText, "Total", x + SB_COL_TOTAL - 10.0f, y, 19.0f, SB_LEFT, sbWhite);
+    } else {
+        SB_Text(&sbText, "Muertes", x + SB_COL_TOTAL, y, 19.0f, SB_CENTER, sbWhite);
+    }
+}
+
+static void SB_DrawTeam(int team, float x, float y, float rowHeight, qboolean columnNames)
+{
+    const sbStyle_t *style = &sbStyles[team == TEAM_ALLIES ? 0 : team == TEAM_AXIS ? 1 : 2];
+    const float      h     = SB_TeamHeight(team, rowHeight);
+    const float      body  = h - SB_TEAM_HEADER;
+    const float      mark  = Q_min(240.0f, body * 0.96f);
+    const vec4_t     faint = {1.0f, 1.0f, 1.0f, 0.07f};
+    const char      *name  = team == TEAM_ALLIES ? "Allies" : team == TEAM_AXIS ? "Axis" : "Jugadores";
+    float            rowY  = y + SB_TEAM_HEADER;
+    int              i, count = 0;
+
+    SB_Frame(SB_ART "relleno", x, y, SB_TEAM_WIDTH, h, 12.0f, style->fill);
+    if (style->watermark) {
+        SB_Icon(style->watermark, x + 413.0f, y + SB_TEAM_HEADER + body * 0.5f, mark, faint);
+    }
+
+    SB_Pic(style->header, x, y, SB_TEAM_WIDTH, SB_TEAM_HEADER, sbOpaque);
+    if (style->badge) {
+        SB_Icon(style->badge, x + 43.0f, y + 25.0f, 42.0f, sbOpaque);
+    }
+    SB_Text(&sbTitle, name, x + (style->badge ? 81.0f : 24.0f), y + 25.0f, 32.0f, SB_LEFT, sbCream);
+    if (columnNames) {
+        SB_DrawColumnNames(x, y + 26.0f);
+    }
+
+    for (i = 0; i < sb.numRows; i++) {
+        if (!SB_InTeam(&sb.rows[i], team)) {
+            continue;
+        }
+        if (count & 1) {
+            SB_Box(x + 2.0f, rowY, SB_TEAM_WIDTH - 4.0f, rowHeight, style->stripe);
+        }
+        if (count) {
+            SB_Box(x + 1.0f, rowY, SB_TEAM_WIDTH - 2.0f, 1.0f, style->line);
+        }
+        rowY += rowHeight;
+        count++;
+    }
+
+    SB_Frame(SB_ART "borde", x, y, SB_TEAM_WIDTH, h, 12.0f, style->line);
+
+    // The own row covers the lines around it
+    rowY = y + SB_TEAM_HEADER;
+    for (i = 0; i < sb.numRows; i++) {
+        if (SB_InTeam(&sb.rows[i], team)) {
+            SB_DrawRow(&sb.rows[i], x, rowY, rowHeight);
+            rowY += rowHeight;
+        }
+    }
+}
+
+static float SB_DrawObjective(int team, float x, float y)
+{
+    int i;
+
+    for (i = 1; i <= 3; i++) {
+        const char *text =
+            cgi.Cvar_Get(va("cg_obj_%stext%i", team == TEAM_ALLIES ? "allied" : "axis", i), "", 0)->string;
+
+        while (*text == ' ' || *text == '-') {
+            text++;
+        }
+        if (*text) {
+            y = SB_TextWrap(text, x, y, 19.0f, SB_CARD_WIDTH - 74.0f, 26.0f);
+        }
+    }
+
+    return y;
+}
+
+static void SB_DrawTeamSummary(int team, float x, float y)
+{
+    const qboolean rounds = (qboolean)(cgs.gametype >= GT_TEAM_ROUNDS);
     int            players, alive;
-    int            i;
 
     SB_CountTeam(team, &players, &alive);
 
-    SB_Pic(center - 20.0f, y - 1.0f, 40.0f, allies ? "textures/hud/allies" : "textures/hud/axis", 1.0f);
-    // The team shaders ignore the vertex color, dim them so that the score stands out
-    SB_Box(center - 21.0f, y - 2.0f, 42.0f, 42.0f, sbDim);
-    SB_Text(title, va("%i", sb.teamScore[team - TEAM_ALLIES]), center, y + 4.0f, 1.6f, 1, sbWhite);
-    SB_Text(title, cgi.LV_ConvertString(allies ? "Allies" : "Axis"), center, y + 39.0f, 0.62f, 1, sbWhite);
-    if (cgs.gametype >= GT_TEAM_ROUNDS) {
-        SB_Text(font, va("Alive %i/%i", alive, players), center, y + 50.0f, 0.55f, 1, sbGray);
-    }
-
-    objective[0] = 0;
-    if (cgs.gametype == GT_OBJECTIVE) {
-        for (i = 1; i <= 3; i++) {
-            const char *text =
-                cgi.Cvar_Get(va("cg_obj_%stext%i", allies ? "allied" : "axis", i), "", 0)->string;
-
-            while (*text == ' ' || *text == '-') {
-                text++;
-            }
-            if (*text) {
-                if (objective[0]) {
-                    Q_strcat(objective, sizeof(objective), " ");
-                }
-                Q_strcat(objective, sizeof(objective), text);
-            }
-        }
-    }
-    SB_TextFit(
-        font, objective[0] ? objective : va("%i players", players), left + 2.0f, y + 1.0f, 0.66f, w - SB_TEAM_WIDTH - 4.0f, sbWhite
+    SB_Icon(team == TEAM_ALLIES ? SB_ART "redondel-aliados" : SB_ART "redondel-eje", x + 60.0f, y, 66.0f, sbOpaque);
+    SB_Text(&sbTitle, team == TEAM_ALLIES ? "Aliados" : "Eje", x + 111.0f, y - 25.0f, 22.0f, SB_LEFT, sbWhite);
+    SB_Text(
+        &sbText,
+        rounds ? va("Vivos: %i / %i", alive, players) : va("Jugadores: %i", players),
+        x + 111.0f,
+        y + 2.0f,
+        20.0f,
+        SB_LEFT,
+        sbWhite
     );
+    SB_Text(
+        &sbText,
+        va(rounds ? "Rondas: %i" : "Kills: %i", sb.teamScore[team - TEAM_ALLIES]),
+        x + 111.0f,
+        y + 27.0f,
+        20.0f,
+        SB_LEFT,
+        sbWhite
+    );
+}
 
-    y += SB_OBJECTIVE;
-    for (i = 0; i < sb.numRows; i++) {
-        if (sb.rows[i].team == team) {
-            SB_DrawRow(&sb.rows[i], left, y, w - SB_TEAM_WIDTH, rowHeight, allies ? sbAllies : sbAxis);
-            y += rowHeight;
+static void SB_DrawCard(float x, float y, float h)
+{
+    const char *picture = cgi.Cvar_Get("cg_scoreboardpic", "", 0)->string;
+    const float lineX   = x + 11.0f;
+    const float lineW   = SB_CARD_WIDTH - 22.0f;
+    int         players, alive;
+
+    SB_Frame(SB_ART "tarjeta", x, y, SB_CARD_WIDTH, h, 14.0f, sbOpaque);
+
+    if (picture[0]) {
+        const qhandle_t shader = cgi.R_RegisterShader(picture);
+
+        if (shader) {
+            cgi.R_SetColor(sbOpaque);
+            // The pictures are square, show their central band
+            SB_Part(x + 4.0f, y + 7.0f, SB_CARD_WIDTH - 8.0f, 140.0f, 0.0f, 0.2f, 1.0f, 0.8f, shader);
+            SB_Box(x + 4.0f, y + 7.0f, SB_CARD_WIDTH - 8.0f, 140.0f, sbSepia);
         }
+        SB_Box(x + 2.0f, y + 147.0f, SB_CARD_WIDTH - 4.0f, 1.5f, sbLine);
+        y += 147.0f;
+    }
+
+    if (cgs.gametype == GT_OBJECTIVE) {
+        const int team = cg.snap->ps.stats[STAT_TEAM];
+
+        SB_Icon(SB_ART "mira", x + 34.0f, y + 39.0f, 38.0f, sbOpaque);
+        SB_Text(&sbTitle, "Objetivo", x + 66.0f, y + 39.0f, 26.0f, SB_LEFT, sbCream);
+        SB_Box(lineX, y + 64.0f, lineW, 1.0f, sbLine);
+        y += 86.0f;
+        if (team == TEAM_AXIS) {
+            y = SB_DrawObjective(TEAM_AXIS, x + 66.0f, y);
+        } else {
+            y = SB_DrawObjective(TEAM_ALLIES, x + 66.0f, y);
+        }
+        SB_Box(lineX, y + 8.0f, lineW, 1.5f, sbLine);
+        y += 8.0f;
+    }
+
+    if (cgs.gametype > GT_FFA) {
+        SB_DrawTeamSummary(TEAM_ALLIES, x, y + 58.0f);
+        SB_Box(lineX, y + 113.0f, lineW, 1.0f, sbLine);
+        SB_DrawTeamSummary(TEAM_AXIS, x, y + 168.0f);
+    } else {
+        SB_CountTeam(0, &players, &alive);
+        SB_Text(&sbTitle, va("%i jugadores", players), x + SB_CARD_WIDTH * 0.5f, y + 40.0f, 24.0f, SB_CENTER, sbCream);
     }
 }
 
-static qboolean SB_IsSpectator(const sbRow_t *row)
+static void SB_DrawHeader(float x, float y)
 {
-    return (qboolean)(cgs.gametype > GT_FFA && row->team != TEAM_ALLIES && row->team != TEAM_AXIS);
+    const char *type  = SB_GameTypeName();
+    float       textX = x + 166.0f;
+
+    SB_Pic(SB_ART "cabecera", x + 1.0f, y + 1.0f, SB_WIDTH - 2.0f, SB_HEADER, sbOpaque);
+    SB_Icon(SB_ART "emblema", x + 91.0f, y + 52.0f, 98.0f, sbOpaque);
+
+    SB_Text(&sbTitle, type, textX, y + 35.0f, 40.0f, SB_LEFT, sbCream);
+    textX += SB_TextWidth(&sbTitle, type, 40.0f) + 21.0f;
+    SB_Box(textX, y + 18.0f, 2.0f, 32.0f, sbGray);
+    SB_TextFit(&sbTitle, SB_MapName(), textX + 23.0f, y + 34.0f, 36.0f, x + 1140.0f - textX, sbCream);
+    SB_TextFit(
+        &sbText,
+        Info_ValueForKey(CG_ConfigString(CS_SERVERINFO), "sv_hostname"),
+        x + 166.0f,
+        y + 75.0f,
+        24.0f,
+        900.0f,
+        sbGray
+    );
+
+    if (cg.matchStartTime != -1 && cgs.matchEndTime) {
+        const int   seconds = Q_max(0, (cgs.matchEndTime - cg.time) / 1000);
+        const char *clock   = va("%i:%02i", seconds / 60, seconds % 60);
+        const float clockX  = x + 1322.0f - SB_TextWidth(&sbTitle, clock, 44.0f);
+
+        SB_Text(&sbTitle, clock, clockX, y + 38.0f, 44.0f, SB_LEFT, sbCream);
+        SB_Icon(SB_ART "cronometro", clockX - 28.0f, y + 35.0f, 34.0f, sbCream);
+    }
 }
 
 void CG_DrawModernScoreboard(void)
 {
     const qboolean teams = (qboolean)(cgs.gametype > GT_FFA);
-    fontheader_t  *title;
-    fontheader_t  *font;
-    char           spectators[512];
-    float          x, y, w, h, rowHeight, top, right;
-    int            i, count;
+    char           spectators[1024];
+    float          x, y, screenHeight, body, rowHeight, tables, maxBody;
+    int            i;
 
     if (!cg.snap || !cg.showScores || !sb.received || !CG_UseModernScoreboard()) {
         return;
     }
 
-    sbScale = cgs.glconfig.vidHeight / 480.0f;
-    title   = cgi.R_LoadFont("facfont-20");
-    font    = cgi.R_LoadFont("verdana-14");
+    // Narrow screens shrink it by their width
+    sbScale      = Q_min(cgs.glconfig.vidHeight / SB_SCREEN_HEIGHT, cgs.glconfig.vidWidth / (SB_WIDTH + 24.0f));
+    screenHeight = cgs.glconfig.vidHeight / sbScale;
 
     spectators[0] = 0;
-    count         = 0;
     for (i = 0; i < sb.numRows; i++) {
         if (SB_IsSpectator(&sb.rows[i])) {
             if (spectators[0]) {
-                Q_strcat(spectators, sizeof(spectators), "  -  ");
+                Q_strcat(spectators, sizeof(spectators), "  \xB7  ");
             }
             Q_strcat(spectators, sizeof(spectators), cg.clientinfo[sb.rows[i].clientNum].name);
-        } else {
-            count++;
         }
     }
 
     // Shrink the rows until everybody fits
+    maxBody = screenHeight - SB_TOP - 24.0f - SB_HEADER - 2.0f * SB_PADDING - (spectators[0] ? SB_FOOTER : 0.0f);
     for (rowHeight = SB_ROW_MAX;; rowHeight -= 0.5f) {
-        h = SB_HEADER + SB_COLUMNS + SB_MARGIN;
         if (teams) {
-            h += SB_TeamHeight(TEAM_ALLIES, rowHeight) + SB_GAP + SB_TeamHeight(TEAM_AXIS, rowHeight);
+            tables = SB_TeamHeight(TEAM_ALLIES, rowHeight) + SB_TEAM_GAP + SB_TeamHeight(TEAM_AXIS, rowHeight);
         } else {
-            h += count * rowHeight;
+            tables = SB_TeamHeight(0, rowHeight);
         }
-        if (spectators[0]) {
-            h += SB_FOOTER;
-        }
-        if (h <= 472.0f - SB_TOP || rowHeight <= SB_ROW_MIN) {
+        if (tables <= maxBody || rowHeight <= SB_ROW_MIN) {
             break;
         }
     }
 
-    w     = SB_WIDTH;
-    x     = (cgs.glconfig.vidWidth / sbScale - w) * 0.5f;
-    top   = Q_max(SB_TOP, (480.0f - h) * 0.5f);
-    if (top + h > 476.0f) {
-        top = Q_max(4.0f, 476.0f - h);
-    }
-    y     = top;
-    right = x + w - SB_MARGIN;
+    body = Q_max(tables, SB_BODY_MIN);
+    x    = (cgs.glconfig.vidWidth / sbScale - SB_WIDTH) * 0.5f;
+    y    = SB_TOP;
 
-    SB_Box(x, top, w, h, sbPanel);
-
-    SB_Text(title, va("%s  |  %s", SB_GameTypeName(), SB_MapName()), x + SB_MARGIN, y + 5.0f, 0.85f, 0, sbWhite);
-    SB_TextFit(
-        font,
-        Info_ValueForKey(CG_ConfigString(CS_SERVERINFO), "sv_hostname"),
-        x + SB_MARGIN,
-        y + 21.0f,
-        0.6f,
-        w - 2.0f * SB_MARGIN,
-        sbGray
+    SB_Frame(
+        SB_ART "panel",
+        x,
+        y,
+        SB_WIDTH,
+        SB_HEADER + 2.0f * SB_PADDING + body + (spectators[0] ? SB_FOOTER : 0.0f),
+        18.0f,
+        sbOpaque
     );
-    if (cg.matchStartTime != -1 && cgs.matchEndTime) {
-        const int seconds = Q_max(0, (cgs.matchEndTime - cg.time) / 1000);
+    SB_DrawHeader(x, y);
+    y += SB_HEADER + SB_PADDING;
 
-        SB_Text(title, va("%i:%02i", seconds / 60, seconds % 60), right, y + 5.0f, 0.85f, 2, sbWhite);
-    }
-    y += SB_HEADER;
-
-    SB_Text(font, "Ping", x + SB_MARGIN + (teams ? SB_TEAM_WIDTH : 0.0f) + 24.0f, y, 0.6f, 2, sbGray);
-    SB_Text(font, cgi.LV_ConvertString("Time"), right - SB_COL_TIME, y, 0.6f, 2, sbGray);
-    SB_Text(font, cgi.LV_ConvertString("Kills"), right - SB_COL_KILLS, y, 0.6f, 2, sbGray);
-    SB_Text(
-        font, cgi.LV_ConvertString(cgs.gametype > GT_TEAM ? "Total" : "Deaths"), right - SB_COL_TOTAL + 6.0f, y, 0.6f, 2, sbGray
-    );
-    y += SB_COLUMNS;
-
+    SB_DrawCard(x + 19.0f, y, body);
     if (teams) {
-        SB_DrawTeam(TEAM_ALLIES, x + SB_MARGIN, y, w - 2.0f * SB_MARGIN, rowHeight);
-        y += SB_TeamHeight(TEAM_ALLIES, rowHeight) + SB_GAP;
-        SB_DrawTeam(TEAM_AXIS, x + SB_MARGIN, y, w - 2.0f * SB_MARGIN, rowHeight);
-        y += SB_TeamHeight(TEAM_AXIS, rowHeight);
+        SB_DrawTeam(TEAM_ALLIES, x + SB_TEAM_X, y, rowHeight, qtrue);
+        SB_DrawTeam(
+            TEAM_AXIS, x + SB_TEAM_X, y + SB_TeamHeight(TEAM_ALLIES, rowHeight) + SB_TEAM_GAP, rowHeight, qfalse
+        );
     } else {
-        for (i = 0; i < sb.numRows; i++) {
-            SB_DrawRow(&sb.rows[i], x + SB_MARGIN, y, w - 2.0f * SB_MARGIN, rowHeight, sbNeutral);
-            y += rowHeight;
-        }
+        SB_DrawTeam(0, x + SB_TEAM_X, y, rowHeight, qtrue);
     }
 
     if (spectators[0]) {
-        const char *label = cgi.LV_ConvertString("Spectators");
-
-        SB_Text(font, label, x + SB_MARGIN, y + 6.0f, 0.6f, 0, sbGray);
-        SB_TextFit(
-            font,
-            spectators,
-            x + SB_MARGIN + SB_TEAM_WIDTH,
-            y + 6.0f,
-            0.6f,
-            w - 2.0f * SB_MARGIN - SB_TEAM_WIDTH,
-            sbWhite
-        );
+        y += body + SB_PADDING + 5.0f;
+        SB_Text(&sbText, "Espectadores", x + 30.0f, y, 19.0f, SB_LEFT, sbGray);
+        SB_TextFit(&sbText, spectators, x + SB_TEAM_X, y, 19.0f, SB_TEAM_WIDTH, sbWhite);
     }
 
     cgi.R_SetColor(NULL);
