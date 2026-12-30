@@ -1,0 +1,39 @@
+// Shared by the modern scoreboard and the round bar
+
+#pragma once
+
+#include "cg_local.h"
+
+// All positions are in a screen of 941 units high, and scaled at the end
+#define SB_SCREEN_HEIGHT 941.0f
+#define SB_WIDTH         1358.0f
+
+#define SB_ART "textures/ovl/marcador/"
+
+typedef struct {
+    const char *name;
+    float       unitsPerPixel; // size of the letters in the atlas
+    float       height;
+} sbFont_t;
+
+typedef enum {
+    SB_LEFT,
+    SB_CENTER
+} sbAlign_t;
+
+extern float          sbScale;
+extern const sbFont_t sbText;
+extern const sbFont_t sbTitle;
+
+// Sets the scale for this frame, narrow screens shrink everything by their width
+void  SB_BeginDraw(void);
+void  SB_Part(float x, float y, float w, float h, float s1, float t1, float s2, float t2, qhandle_t shader);
+void  SB_Pic(const char *name, float x, float y, float w, float h, const vec4_t color);
+void  SB_Icon(const char *name, float x, float y, float size, const vec4_t color);
+float SB_TextWidth(const sbFont_t *font, const char *text, float pixels);
+void  SB_Text(
+     const sbFont_t *font, const char *text, float x, float y, float pixels, sbAlign_t align, const vec4_t color
+ );
+
+// Results of the last "scores" command. team is 0 for who does not play
+void RB_ScoresReceived(const int teamScore[2], const int team[MAX_CLIENTS], const qboolean dead[MAX_CLIENTS]);

@@ -229,13 +229,34 @@ CLIENT RELIABLE COMMAND COMMUNICATION
 
 /*
 ======================
-CL_AddReliableCommand
+Held commands
 
-The given command will be transmitted to the server, and is gauranteed to
-not have future usercmd_t executed before it is executed
+Servers with sv_floodProtect ignore a command that arrives less than a second
+after another one. The score requests are sent by the client on its own, so
+what the player does right after one waits instead of getting lost.
 ======================
 */
-void CL_AddReliableCommand( const char *cmd, qboolean isDisconnectCmd ) {
+#define MAX_HELD_COMMANDS	16
+#define SCORE_HOLD_TIME		1150
+
+static char	cl_heldCommands[MAX_HELD_COMMANDS][MAX_STRING_CHARS];
+static int	cl_numHeldCommands;
+static int	cl_holdCommandsUntil;
+
+static qboolean CL_IsEngineCommand( const char *cmd ) {
+	static const char	*names[] = { "cp ", "vdr", "userinfo ", "nextdl", "stopdl", "donedl", "download " };
+	size_t				i;
+
+	// the server never ignores these
+	for ( i = 0; i < ARRAY_LEN( names ); i++ ) {
+		if ( !Q_stricmpn( cmd, names[ i ], strlen( names[ i ] ) ) ) {
+			return qtrue;
+		}
+	}
+	return qfalse;
+}
+
+static void CL_WriteReliableCommand( const char *cmd ) {
 	int		index;
 
 	// if we would be losing an old command that hasn't been acknowledged,
@@ -246,6 +267,59 @@ void CL_AddReliableCommand( const char *cmd, qboolean isDisconnectCmd ) {
 	clc.reliableSequence++;
 	index = clc.reliableSequence & ( MAX_RELIABLE_COMMANDS - 1 );
 	Q_strncpyz( clc.reliableCommands[ index ], cmd, sizeof( clc.reliableCommands[ index ] ) );
+}
+
+static void CL_SendPlayerCommand( const char *cmd ) {
+	CL_WriteReliableCommand( cmd );
+
+	if ( !Q_stricmp( cmd, "score" ) && clc.state == CA_ACTIVE ) {
+		const char *flood = Info_ValueForKey( cl.gameState.stringData + cl.gameState.stringOffsets[ CS_SERVERINFO ], "sv_floodProtect" );
+
+		if ( !flood[ 0 ] || atoi( flood ) ) {
+			cl_holdCommandsUntil = cls.realtime + SCORE_HOLD_TIME;
+		}
+	}
+}
+
+static qboolean CL_HoldingCommands( void ) {
+	const int left = cl_holdCommandsUntil - cls.realtime;
+
+	return (qboolean)( clc.state == CA_ACTIVE && left > 0 && left <= SCORE_HOLD_TIME );
+}
+
+static void CL_SendHeldCommands( void ) {
+	int sent;
+
+	if ( clc.state < CA_CONNECTED ) {
+		cl_numHeldCommands = 0;
+		return;
+	}
+
+	for ( sent = 0; sent < cl_numHeldCommands && !CL_HoldingCommands(); sent++ ) {
+		CL_SendPlayerCommand( cl_heldCommands[ sent ] );
+	}
+	if ( sent ) {
+		cl_numHeldCommands -= sent;
+		memmove( cl_heldCommands[ 0 ], cl_heldCommands[ sent ], cl_numHeldCommands * sizeof( cl_heldCommands[ 0 ] ) );
+	}
+}
+
+/*
+======================
+CL_AddReliableCommand
+
+The given command will be transmitted to the server, and is gauranteed to
+not have future usercmd_t executed before it is executed
+======================
+*/
+void CL_AddReliableCommand( const char *cmd, qboolean isDisconnectCmd ) {
+	if ( isDisconnectCmd || CL_IsEngineCommand( cmd ) ) {
+		CL_WriteReliableCommand( cmd );
+	} else if ( ( cl_numHeldCommands || CL_HoldingCommands() ) && cl_numHeldCommands < MAX_HELD_COMMANDS ) {
+		Q_strncpyz( cl_heldCommands[ cl_numHeldCommands++ ], cmd, sizeof( cl_heldCommands[ 0 ] ) );
+	} else {
+		CL_SendPlayerCommand( cmd );
+	}
 }
 
 /*
@@ -2795,6 +2869,8 @@ void CL_Frame ( int msec ) {
 	} else {
 		cls.netprofile.initialized = qfalse;
 	}
+
+	CL_SendHeldCommands();
 
 	// see if we need to update any userinfo
 	CL_CheckUserinfo();

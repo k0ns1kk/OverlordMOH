@@ -1042,6 +1042,11 @@ void CG_UpdateCountdown()
         message = "Waiting For Players";
     }
 
+    if (CG_RoundBarEnabled()) {
+        // the round bar shows it
+        message = "";
+    }
+
     if (strcmp(ui_timemessage->string, message)) {
         cgi.Cvar_Set("ui_timemessage", message);
     }

@@ -694,6 +694,7 @@ void CG_ServerRestarted(void)
     CG_ResetTempModels();
     // Reset resources
     CG_ResetVSSSources();
+    CG_RoundBarNewRound();
     // Reset objectives
     CG_InitializeObjectives();
 }
@@ -762,6 +763,7 @@ void CG_Init(clientGameImport_t *imported, int serverMessageNum, int serverComma
     // Scoreboard setup
     CG_PrepScoreBoardInfo();
     CG_ResetModernScores();
+    CG_ResetRoundBar();
     cgi.UI_HideScoreBoard();
 
     // HUD setup
@@ -791,6 +793,7 @@ void CG_Shutdown(void)
     // reset the scoreboard
     CG_PrepScoreBoardInfo();
     CG_ResetModernScores();
+    CG_ResetRoundBar();
     cgi.UI_HideScoreBoard();
 }
 
@@ -830,7 +833,8 @@ clientGameExport_t *GetCGameAPI(void)
     cge.CG_PermanentTreadMarkDecal  = CG_PermanentTreadMarkDecal;
     cge.CG_PermanentUpdateTreadMark = CG_PermanentUpdateTreadMark;
     cge.CG_Command_ProcessFile      = CG_Command_ProcessFile;
-    cge.CG_DrawTopLayer             = CG_DrawModernScoreboard;
+    cge.CG_DrawTopLayer             = CG_DrawTopLayer;
+    cge.CG_TopLayerBottom           = CG_RoundBarBottom;
     cge.CG_ProcessInitCommands      = CG_ProcessInitCommands;
     cge.CG_EndTiki                  = CG_EndTiki;
     cge.CG_GetParent                = CG_GetParent;

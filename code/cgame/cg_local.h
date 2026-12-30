@@ -914,6 +914,14 @@ qboolean CG_LightStyleColor(int style, int realtime, vec4_t color, qboolean clam
     void     CG_ResetModernScores(void);
     void     CG_ParseModernScores(void);
     void     CG_DrawModernScoreboard(void);
+    qboolean CG_RoundBarEnabled(void);
+    int      CG_RoundBarBottom(void);
+    void     CG_ResetRoundBar(void);
+    void     CG_RoundBarNewRound(void);
+    void     CG_RoundBarDeath(const char *victimName);
+    void     CG_RoundBarPrint(const char *text);
+    void     CG_DrawRoundBar(void);
+    void     CG_DrawTopLayer(void);
 
     //
     // cg_specialfx.cpp

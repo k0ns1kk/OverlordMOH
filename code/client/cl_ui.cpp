@@ -163,6 +163,12 @@ void UI_MainMenuWidgetsUpdate(void);
 
 static UIRect2D getDefaultGMBoxRectangle(void);
 static UIRect2D getDefaultDMBoxRectangle(void);
+static int      uiTopLayerBottom;
+
+static int UI_TopLayerBottom(void)
+{
+    return cge && clc.state == CA_ACTIVE ? cge->CG_TopLayerBottom() : 0;
+}
 
 class ConsoleHider : public Listener
 {
@@ -1233,7 +1239,7 @@ static UIRect2D getDefaultDMBoxRectangle(void)
 
     width = screenWidth * uid.scaleRes[0] * ui_compass_scale->value * 0.2f;
 
-    return UIRect2D(width, 0, (screenWidth - (width + 192.0f)) * uid.scaleRes[0], 120.0f * uid.scaleRes[1]);
+    return UIRect2D(width, UI_TopLayerBottom(), (screenWidth - (width + 192.0f)) * uid.scaleRes[0], 120.0f * uid.scaleRes[1]);
 }
 
 /*
@@ -2399,6 +2405,17 @@ void UI_Update(void)
             scoreboard_menu->ForceShow();
         } else {
             scoreboard_menu->ForceHide();
+        }
+    }
+
+    // the messages go below the bar at the top
+    if (uiTopLayerBottom != UI_TopLayerBottom()) {
+        uiTopLayerBottom = UI_TopLayerBottom();
+        if (gmbox) {
+            gmbox->setFrame(getDefaultGMBoxRectangle());
+        }
+        if (dmbox) {
+            dmbox->setFrame(getDefaultDMBoxRectangle());
         }
     }
 

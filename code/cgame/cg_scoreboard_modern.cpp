@@ -24,11 +24,8 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 // Modern scoreboard, drawn by cgame instead of the menu-based list.
 // Its images and fonts are built into the program, see qcommon/ui_assets.c
 
-#include "cg_local.h"
+#include "cg_modern_ui.h"
 
-// All positions are in a screen of 941 units high, and scaled at the end
-#define SB_SCREEN_HEIGHT 941.0f
-#define SB_WIDTH         1358.0f
 #define SB_TOP           79.0f
 #define SB_HEADER        102.0f
 #define SB_PADDING       20.0f
@@ -51,7 +48,6 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define SB_COL_KILLS 898.0f
 #define SB_COL_TOTAL 1006.0f
 
-#define SB_ART "textures/ovl/marcador/"
 
 typedef struct {
     int      clientNum;
@@ -70,23 +66,12 @@ typedef struct {
     qboolean received;
 } sbData_t;
 
-typedef struct {
-    const char *name;
-    float       unitsPerPixel; // size of the letters in the atlas
-    float       height;
-} sbFont_t;
-
-typedef enum {
-    SB_LEFT,
-    SB_CENTER
-} sbAlign_t;
-
 static sbData_t sb;
 static cvar_t  *cg_modernScoreboard;
-static float    sbScale;
+float           sbScale;
 
-static const sbFont_t sbText  = {"ovl-texto", 10.5f, 14.0f};
-static const sbFont_t sbTitle = {"ovl-titulo", 14.5f, 19.0f};
+extern const sbFont_t sbText  = {"ovl-texto", 10.5f, 14.0f};
+extern const sbFont_t sbTitle = {"ovl-titulo", 14.5f, 19.0f};
 
 static const vec4_t sbWhite  = {0.94f, 0.94f, 0.91f, 1.0f};
 static const vec4_t sbCream  = {0.91f, 0.86f, 0.77f, 1.0f};
@@ -132,12 +117,12 @@ static void SB_Box(float x, float y, float w, float h, const vec4_t color)
     cgi.R_DrawBox(x * sbScale, y * sbScale, w * sbScale, h * sbScale);
 }
 
-static void SB_Part(float x, float y, float w, float h, float s1, float t1, float s2, float t2, qhandle_t shader)
+void SB_Part(float x, float y, float w, float h, float s1, float t1, float s2, float t2, qhandle_t shader)
 {
     cgi.R_DrawStretchPic(x * sbScale, y * sbScale, w * sbScale, h * sbScale, s1, t1, s2, t2, shader);
 }
 
-static void SB_Pic(const char *name, float x, float y, float w, float h, const vec4_t color)
+void SB_Pic(const char *name, float x, float y, float w, float h, const vec4_t color)
 {
     const qhandle_t shader = cgi.R_RegisterShaderNoMip(name);
 
@@ -148,7 +133,7 @@ static void SB_Pic(const char *name, float x, float y, float w, float h, const v
 }
 
 // Square image from its center
-static void SB_Icon(const char *name, float x, float y, float size, const vec4_t color)
+void SB_Icon(const char *name, float x, float y, float size, const vec4_t color)
 {
     SB_Pic(name, x - size * 0.5f, y - size * 0.5f, size, size, color);
 }
@@ -176,13 +161,13 @@ static void SB_Frame(const char *name, float x, float y, float w, float h, float
     }
 }
 
-static float SB_TextWidth(const sbFont_t *font, const char *text, float pixels)
+float SB_TextWidth(const sbFont_t *font, const char *text, float pixels)
 {
     return cgi.UI_FontStringWidth(cgi.R_LoadFont(font->name), text, -1) * pixels / font->unitsPerPixel;
 }
 
 // y is the middle of the line
-static void
+void
 SB_Text(const sbFont_t *font, const char *text, float x, float y, float pixels, sbAlign_t align, const vec4_t color)
 {
     fontheader_t *header = cgi.R_LoadFont(font->name);
@@ -269,6 +254,11 @@ qboolean CG_UseModernScoreboard(void)
     return (qboolean)(cg_modernScoreboard->integer && cgs.gametype >= GT_FFA && cgs.gametype <= GT_OBJECTIVE);
 }
 
+void SB_BeginDraw(void)
+{
+    sbScale = Q_min(cgs.glconfig.vidHeight / SB_SCREEN_HEIGHT, cgs.glconfig.vidWidth / (SB_WIDTH + 24.0f));
+}
+
 void CG_ResetModernScores(void)
 {
     memset(&sb, 0, sizeof(sb));
@@ -277,6 +267,8 @@ void CG_ResetModernScores(void)
 void CG_ParseModernScores(void)
 {
     const qboolean teams = (qboolean)(cgs.gametype > GT_FFA);
+    qboolean       dead[MAX_CLIENTS];
+    int            playerTeam[MAX_CLIENTS];
     int            count;
     int            arg;
     int            i;
@@ -287,6 +279,8 @@ void CG_ParseModernScores(void)
 
     CG_ResetModernScores();
     sb.received = qtrue;
+    memset(dead, 0, sizeof(dead));
+    memset(playerTeam, 0, sizeof(playerTeam));
 
     count = atoi(cgi.Argv(1));
     arg   = 2;
@@ -325,6 +319,10 @@ void CG_ParseModernScores(void)
             row->clientNum = clientNum;
             row->team      = abs(team);
             row->dead      = (qboolean)(team < 0);
+            dead[clientNum] = row->dead;
+            if (row->team == TEAM_ALLIES || row->team == TEAM_AXIS) {
+                playerTeam[clientNum] = row->team;
+            }
             row->kills     = atoi(cgi.Argv(first));
             row->total     = atoi(cgi.Argv(first + 1));
             Q_strncpyz(row->time, cgi.Argv(first + 2), sizeof(row->time));
@@ -332,6 +330,8 @@ void CG_ParseModernScores(void)
         }
         arg += teams ? 6 : 5;
     }
+
+    RB_ScoresReceived(sb.teamScore, playerTeam, dead);
 }
 
 static const char *SB_MapName(void)
@@ -548,6 +548,14 @@ static float SB_DrawObjective(int team, float x, float y)
     return y;
 }
 
+// With the round bar on screen, the card tells what the bar does not
+static float SB_DrawTeamObjective(int team, float x, float y)
+{
+    SB_Icon(team == TEAM_ALLIES ? SB_ART "redondel-aliados" : SB_ART "redondel-eje", x + 34.0f, y + 30.0f, 40.0f, sbOpaque);
+    SB_Text(&sbTitle, team == TEAM_ALLIES ? "Aliados" : "Eje", x + 66.0f, y + 30.0f, 23.0f, SB_LEFT, sbWhite);
+    return SB_DrawObjective(team, x + 66.0f, y + 62.0f);
+}
+
 static void SB_DrawTeamSummary(int team, float x, float y)
 {
     const qboolean rounds = (qboolean)(cgs.gametype >= GT_TEAM_ROUNDS);
@@ -557,6 +565,11 @@ static void SB_DrawTeamSummary(int team, float x, float y)
 
     SB_Icon(team == TEAM_ALLIES ? SB_ART "redondel-aliados" : SB_ART "redondel-eje", x + 60.0f, y, 66.0f, sbOpaque);
     SB_Text(&sbTitle, team == TEAM_ALLIES ? "Aliados" : "Eje", x + 111.0f, y - 25.0f, 22.0f, SB_LEFT, sbWhite);
+    if (CG_RoundBarEnabled()) {
+        SB_Text(&sbText, va("Jugadores: %i", players), x + 111.0f, y + 4.0f, 20.0f, SB_LEFT, sbWhite);
+        return;
+    }
+
     SB_Text(
         &sbText,
         rounds ? va("Vivos: %i / %i", alive, players) : va("Jugadores: %i", players),
@@ -597,6 +610,16 @@ static void SB_DrawCard(float x, float y, float h)
         }
         SB_Box(x + 2.0f, y + 147.0f, SB_CARD_WIDTH - 4.0f, 1.5f, sbLine);
         y += 147.0f;
+    }
+
+    if (cgs.gametype == GT_OBJECTIVE && CG_RoundBarEnabled()) {
+        SB_Icon(SB_ART "mira", x + 34.0f, y + 39.0f, 38.0f, sbOpaque);
+        SB_Text(&sbTitle, "Objetivos", x + 66.0f, y + 39.0f, 26.0f, SB_LEFT, sbCream);
+        SB_Box(lineX, y + 64.0f, lineW, 1.0f, sbLine);
+        y = SB_DrawTeamObjective(TEAM_ALLIES, x, y + 68.0f);
+        SB_Box(lineX, y + 4.0f, lineW, 1.0f, sbLine);
+        SB_DrawTeamObjective(TEAM_AXIS, x, y + 8.0f);
+        return;
     }
 
     if (cgs.gametype == GT_OBJECTIVE) {
@@ -647,7 +670,7 @@ static void SB_DrawHeader(float x, float y)
         sbGray
     );
 
-    if (cg.matchStartTime != -1 && cgs.matchEndTime) {
+    if (cg.matchStartTime != -1 && cgs.matchEndTime && !CG_RoundBarEnabled()) {
         const int   seconds = Q_max(0, (cgs.matchEndTime - cg.time) / 1000);
         const char *clock   = va("%i:%02i", seconds / 60, seconds % 60);
         const float clockX  = x + 1322.0f - SB_TextWidth(&sbTitle, clock, 44.0f);
@@ -668,8 +691,7 @@ void CG_DrawModernScoreboard(void)
         return;
     }
 
-    // Narrow screens shrink it by their width
-    sbScale      = Q_min(cgs.glconfig.vidHeight / SB_SCREEN_HEIGHT, cgs.glconfig.vidWidth / (SB_WIDTH + 24.0f));
+    SB_BeginDraw();
     screenHeight = cgs.glconfig.vidHeight / sbScale;
 
     spectators[0] = 0;

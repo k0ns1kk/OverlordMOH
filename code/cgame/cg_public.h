@@ -522,6 +522,8 @@ functions exported to the main executable
         // Added in OPM
         //  Drawn after the HUD, the chat and the other widgets
         void (*CG_DrawTopLayer)(void);
+        //  Pixels taken by the bar at the top of the screen
+        int (*CG_TopLayerBottom)(void);
 
     } clientGameExport_t;
 
