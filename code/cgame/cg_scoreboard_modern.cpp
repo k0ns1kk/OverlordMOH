@@ -81,6 +81,8 @@ static const vec4_t sbGray   = {0.72f, 0.70f, 0.66f, 1.0f};
 static const vec4_t sbDead   = {0.56f, 0.47f, 0.45f, 1.0f};
 static const vec4_t sbAlliesIcon = {0.62f, 0.82f, 1.0f, 1.0f};
 static const vec4_t sbAxisIcon = {1.0f, 0.60f, 0.56f, 1.0f};
+static const vec4_t sbFreeIcon = {0.93f, 0.79f, 0.50f, 1.0f};
+static const vec4_t sbGold   = {0.98f, 0.80f, 0.30f, 1.0f};
 static const vec4_t sbShade  = {0.0f, 0.0f, 0.0f, 0.50f};
 static const vec4_t sbOwnDead = {0.62f, 0.55f, 0.50f, 0.60f};
 static const vec4_t sbLine   = {0.50f, 0.45f, 0.36f, 0.55f};
@@ -109,12 +111,12 @@ static const sbStyle_t sbStyles[3] = {
      {0.085f, 0.045f, 0.045f, 0.96f},
      {0.75f, 0.45f, 0.40f, 0.09f},
      {0.50f, 0.29f, 0.27f, 0.75f}},
-    {SB_ART "neutro",
-     NULL,
-     NULL,
-     {0.070f, 0.070f, 0.070f, 0.96f},
-     {0.70f, 0.70f, 0.70f, 0.08f},
-     {0.45f, 0.43f, 0.40f, 0.75f}},
+    {SB_ART "todos",
+     SB_ART "mira",
+     SB_ART "laurel",
+     {0.075f, 0.062f, 0.038f, 0.96f},
+     {0.75f, 0.62f, 0.38f, 0.09f},
+     {0.50f, 0.41f, 0.24f, 0.75f}},
 };
 
 static void SB_Box(float x, float y, float w, float h, const vec4_t color)
@@ -478,7 +480,7 @@ static void SB_DrawRow(const sbRow_t *row, int team, float x, float y, float h)
     }
 
     SB_PlayerIcon(
-        team, row->dead, x + SB_COL_ICON, middle, 30.0f * size, row->dead ? sbDead : team == TEAM_AXIS ? sbAxisIcon : team == TEAM_ALLIES ? sbAlliesIcon : sbCream
+        team, row->dead, x + SB_COL_ICON, middle, 30.0f * size, row->dead ? sbDead : team == TEAM_AXIS ? sbAxisIcon : team == TEAM_ALLIES ? sbAlliesIcon : sbFreeIcon
     );
     SB_TextFit(
         &sbText,
@@ -512,7 +514,8 @@ static void SB_DrawColumnNames(float x, float y)
         SB_Icon(SB_ART "suma", x + SB_COL_TOTAL - 30.0f, y, 19.0f, sbWhite);
         SB_Text(&sbText, "Total", x + SB_COL_TOTAL - 10.0f, y, 19.0f, SB_LEFT, sbWhite);
     } else {
-        SB_Text(&sbText, "Muertes", x + SB_COL_TOTAL, y, 19.0f, SB_CENTER, sbWhite);
+        SB_Icon(SB_ART "tachado", x + SB_COL_TOTAL - 42.0f, y, 20.0f, sbWhite);
+        SB_Text(&sbText, "Muertes", x + SB_COL_TOTAL - 26.0f, y, 19.0f, SB_LEFT, sbWhite);
     }
     SB_Text(&sbText, "Ping", x + SB_COL_PING, y, 19.0f, SB_CENTER, sbWhite);
 }
@@ -630,12 +633,70 @@ static void SB_DrawTeamSummary(int team, float x, float y)
     );
 }
 
+static void SB_DrawPlayerSummary(const char *title, const sbRow_t *row, const char *second, float x, float y)
+{
+    SB_Text(&sbTitle, title, x + 66.0f, y + 26.0f, 23.0f, SB_LEFT, sbWhite);
+    SB_TextFit(
+        &sbText, row ? cg.clientinfo[row->clientNum].name : "-", x + 66.0f, y + 55.0f, 19.0f, SB_CARD_WIDTH - 74.0f, sbWhite
+    );
+    SB_Text(&sbText, second, x + 66.0f, y + 81.0f, 19.0f, SB_LEFT, sbGray);
+}
+
+// The same parts as the card of the objectives
+static void SB_DrawFreeForAll(float x, float y)
+{
+    const int      limit  = atoi(Info_ValueForKey(CG_ConfigString(CS_SERVERINFO), "fraglimit"));
+    const float    lineX  = x + 11.0f;
+    const float    lineW  = SB_CARD_WIDTH - 22.0f;
+    const sbRow_t *leader = NULL;
+    const sbRow_t *own    = NULL;
+    int            place  = 1;
+    int            i;
+
+    for (i = 0; i < sb.numRows; i++) {
+        if (!leader || sb.rows[i].kills > leader->kills) {
+            leader = &sb.rows[i];
+        }
+        if (sb.rows[i].clientNum == cg.snap->ps.clientNum && !(cg.snap->ps.pm_flags & PMF_SPECTATING)) {
+            own   = &sb.rows[i];
+            place = i + 1;
+        }
+    }
+    if (leader && leader->kills <= 0) {
+        leader = NULL;
+    }
+
+    SB_Icon(SB_ART "mira", x + 34.0f, y + 39.0f, 38.0f, sbOpaque);
+    SB_Text(&sbTitle, "Objetivo", x + 66.0f, y + 39.0f, 26.0f, SB_LEFT, sbCream);
+    SB_Box(lineX, y + 64.0f, lineW, 1.0f, sbLine);
+    y = SB_TextWrap(
+        limit > 0 ? va("Ser el primero en llegar a %i frags", limit) : "Terminar con m\xE1s frags que los dem\xE1s",
+        x + 66.0f,
+        y + 88.0f,
+        19.0f,
+        SB_CARD_WIDTH - 74.0f,
+        26.0f
+    );
+
+    SB_Box(lineX, y + 2.0f, lineW, 1.0f, sbLine);
+    y += 6.0f;
+    SB_Icon(SB_ART "laurel", x + 34.0f, y + 30.0f, 52.0f, sbGold);
+    SB_Icon(SB_ART "casco-aliado", x + 34.0f, y + 30.0f, 26.0f, sbGold);
+    SB_DrawPlayerSummary("L\xED" "der", leader, leader ? va("%i frags", leader->kills) : "", x, y);
+
+    if (own) {
+        y += 102.0f;
+        SB_Box(lineX, y, lineW, 1.0f, sbLine);
+        SB_Icon(SB_ART "flecha", x + 34.0f, y + 30.0f, 34.0f, sbOpaque);
+        SB_DrawPlayerSummary("T\xFA", own, va("Puesto %i de %i", place, sb.numRows), x, y);
+    }
+}
+
 static void SB_DrawCard(float x, float y, float h)
 {
     const char *picture = cgi.Cvar_Get("cg_scoreboardpic", "", 0)->string;
     const float lineX   = x + 11.0f;
     const float lineW   = SB_CARD_WIDTH - 22.0f;
-    int         players, alive;
 
     SB_Frame(SB_ART "tarjeta", x, y, SB_CARD_WIDTH, h, 14.0f, sbInner);
 
@@ -683,8 +744,7 @@ static void SB_DrawCard(float x, float y, float h)
         SB_Box(lineX, y + 113.0f, lineW, 1.0f, sbLine);
         SB_DrawTeamSummary(TEAM_AXIS, x, y + 168.0f);
     } else {
-        SB_CountTeam(0, &players, &alive);
-        SB_Text(&sbTitle, va("%i jugadores", players), x + SB_CARD_WIDTH * 0.5f, y + 40.0f, 24.0f, SB_CENTER, sbCream);
+        SB_DrawFreeForAll(x, y);
     }
 }
 
