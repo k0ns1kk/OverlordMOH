@@ -764,6 +764,7 @@ void CG_Init(clientGameImport_t *imported, int serverMessageNum, int serverComma
     CG_PrepScoreBoardInfo();
     CG_ResetModernScores();
     CG_ResetRoundBar();
+    CG_ResetSpectator();
     cgi.UI_HideScoreBoard();
 
     // HUD setup
@@ -794,6 +795,7 @@ void CG_Shutdown(void)
     CG_PrepScoreBoardInfo();
     CG_ResetModernScores();
     CG_ResetRoundBar();
+    CG_ResetSpectator();
     cgi.UI_HideScoreBoard();
 }
 

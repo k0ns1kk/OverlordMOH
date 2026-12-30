@@ -902,6 +902,10 @@ void CG_DrawPlayerEntInfo()
         return;
     }
 
+    if (CG_SpectatorHudActive() && (cg.snap->ps.pm_flags & PMF_CAMERA_VIEW)) {
+        return;
+    }
+
     iClientNum    = cg.snap->ps.stats[STAT_INFOCLIENT];
     handle        = 0;
     pszClientInfo = CG_ConfigString(iClientNum + CS_PLAYERS);
@@ -1332,6 +1336,11 @@ void CG_DrawSpectatorView_ver_6()
 
 void CG_DrawSpectatorView()
 {
+    if (CG_SpectatorHudActive()) {
+        // cg_spectator.cpp shows it
+        return;
+    }
+
     if (cg_protocol >= PROTOCOL_MOHTA_MIN) {
         CG_DrawSpectatorView_ver_15();
     } else {

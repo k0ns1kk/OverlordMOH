@@ -198,7 +198,7 @@ qboolean CG_CheckCaptureKey(int key, qboolean down, unsigned int time)
     char minKey = '1', maxKey = '9';
 
     if (!cg.iInstaMessageMenu || !down) {
-        return qfalse;
+        return down ? CG_SpectatorKey(key) : qfalse;
     }
 
     if (cg_protocol >= protocol_e::PROTOCOL_MOHTA_MIN) {

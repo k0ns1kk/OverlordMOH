@@ -36,5 +36,9 @@ void  SB_Text(
      const sbFont_t *font, const char *text, float x, float y, float pixels, sbAlign_t align, const vec4_t color
  );
 
+void SB_TextFit(
+    const sbFont_t *font, const char *text, float x, float y, float pixels, float maxWidth, const vec4_t color
+);
+
 // Results of the last "scores" command. team is 0 for who does not play
 void RB_ScoresReceived(const int teamScore[2], const int team[MAX_CLIENTS], const qboolean dead[MAX_CLIENTS]);

@@ -194,7 +194,7 @@ SB_Text(const sbFont_t *font, const char *text, float x, float y, float pixels, 
 }
 
 // Shortens the text until it fits, so that long names never run into the columns
-static void SB_TextFit(
+void SB_TextFit(
     const sbFont_t *font, const char *text, float x, float y, float pixels, float maxWidth, const vec4_t color
 )
 {

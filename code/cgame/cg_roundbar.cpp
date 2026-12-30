@@ -48,6 +48,7 @@ typedef struct {
     int      answeredTime;            // when the last answered request was sent
     int      requestTime;
     int      startTime; // of the round
+    qboolean waiting;   // for players, before the first round
 } roundBar_t;
 
 static roundBar_t rb;
@@ -115,6 +116,17 @@ static int RB_TeamOf(int clientNum)
 
 static qboolean RB_NeedsScores(void)
 {
+    int i;
+
+    // Who has not chosen a weapon yet counts as dead, and nothing tells when they start
+    if (RB_HasRounds() && cg.time - rb.startTime < RB_JOIN_TIME + 5000 && cg.time - rb.answeredTime > 5000) {
+        for (i = 0; i < MAX_CLIENTS; i++) {
+            if (rb.team[i] && rb.dead[i]) {
+                return qtrue;
+            }
+        }
+    }
+
     return (qboolean)(!rb.scoresKnown || rb.eventTime >= rb.answeredTime);
 }
 
@@ -254,6 +266,11 @@ static void RB_Update(void)
 
     if (cg.matchStartTime == -1) {
         rb.startTime = cg.time;
+        rb.waiting   = qtrue;
+    } else if (rb.waiting) {
+        // The first round starts without a restart of the map
+        CG_RoundBarNewRound();
+        rb.waiting = qfalse;
     }
 
     for (i = 0; i < MAX_CLIENTS; i++) {
@@ -447,8 +464,19 @@ void CG_DrawRoundBar(void)
     cgi.R_SetColor(NULL);
 }
 
+int CG_RoundBarTeam(int clientNum)
+{
+    return rb.team[clientNum];
+}
+
+qboolean CG_RoundBarDead(int clientNum)
+{
+    return rb.dead[clientNum];
+}
+
 void CG_DrawTopLayer(void)
 {
     CG_DrawRoundBar();
+    CG_DrawSpectatorHud();
     CG_DrawModernScoreboard();
 }

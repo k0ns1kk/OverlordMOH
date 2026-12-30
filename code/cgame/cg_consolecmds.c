@@ -491,6 +491,7 @@ static consoleCommand_t commands[] = {
     {"holster",                &CG_HolsterWeapon_f         },
     {"weapdrop",               &CG_DropWeapon_f            },
     {"toggleitem",             &CG_ToggleItem_f            },
+    {"seguir",                 &CG_SpectatorFollow_f       },
     {"+scores",                &CG_ScoresDown_f            },
     {"-scores",                &CG_ScoresUp_f              },
     {"viewpos",                &CG_Viewpos_f               },
@@ -699,7 +700,7 @@ int CG_WeaponCommandButtonBits(void)
     int iShiftedWeaponCommand;
 
     if (!cg.iWeaponCommand) {
-        return 0;
+        return CG_SpectatorButtonBits();
     }
 
     iShiftedWeaponCommand = cg.iWeaponCommand << 7;

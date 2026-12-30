@@ -922,6 +922,17 @@ qboolean CG_LightStyleColor(int style, int realtime, vec4_t color, qboolean clam
     void     CG_RoundBarPrint(const char *text);
     void     CG_DrawRoundBar(void);
     void     CG_DrawTopLayer(void);
+    int      CG_RoundBarTeam(int clientNum); // Allies, Axis or 0
+    qboolean CG_RoundBarDead(int clientNum);
+
+    //
+    // cg_spectator.cpp
+    qboolean CG_SpectatorHudActive(void);
+    void     CG_ResetSpectator(void);
+    int      CG_SpectatorButtonBits(void);
+    void     CG_SpectatorFollow_f(void);
+    qboolean CG_SpectatorKey(int key);
+    void     CG_DrawSpectatorHud(void);
 
     //
     // cg_specialfx.cpp
