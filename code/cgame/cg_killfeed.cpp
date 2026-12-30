@@ -24,6 +24,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 // The base game only sends a sentence, its words tell the kind of weapon.
 
 #include "cg_modern_ui.h"
+#include "../qcommon/hud_parts.h"
 
 #define KF_MAX    6
 #define KF_TIME   7000
@@ -32,6 +33,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define KF_PITCH  37.0f
 #define KF_PIXELS 18.0f
 #define KF_TOP    96.0f
+#define KF_AREA_WIDTH 560.0f
 #define KF_NAME_MAX 230.0f
 
 typedef struct {
@@ -257,6 +259,16 @@ void CG_DrawKillFeed(void)
     top      = CG_SpectatorHudShown() ? CG_SpectatorBarBottom() + 14.0f : KF_TOP;
     followed = (cg.snap->ps.pm_flags & PMF_CAMERA_VIEW) ? cg.snap->ps.stats[STAT_INFOCLIENT] : -1;
 
+    if (!cgi.HUD_Begin(
+            HUD_KILLS,
+            (right - KF_AREA_WIDTH) * sbScale,
+            (top - KF_HEIGHT * 0.5f) * sbScale,
+            KF_AREA_WIDTH * sbScale,
+            KF_PITCH * KF_MAX * sbScale
+        )) {
+        return;
+    }
+
     for (i = 0; i < numKills; i++) {
         const kill_t  *kill = &kills[i];
         const int      age  = cg.time - kill->time;
@@ -271,5 +283,5 @@ void CG_DrawKillFeed(void)
         KF_DrawKill(kill, right, top + KF_PITCH * row++, own, age > KF_TIME - KF_FADE ? (float)(KF_TIME - age) / KF_FADE : 1.0f);
     }
 
-    cgi.R_SetColor(NULL);
+    cgi.HUD_End();
 }

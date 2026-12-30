@@ -26,6 +26,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 // of player is only possible with the "use" button, one step at a time.
 
 #include "cg_modern_ui.h"
+#include "../qcommon/hud_parts.h"
 #include "../client/keycodes.h"
 
 #define SP_BAR_Y       8.0f
@@ -618,8 +619,16 @@ void CG_DrawSpectatorHud(void)
     SB_BeginDraw();
     screenWidth = cgs.glconfig.vidWidth / sbScale;
     SP_DrawNames();
-    if (CG_RoundBarEnabled()) {
+    if (CG_RoundBarEnabled()
+        && cgi.HUD_Begin(
+            HUD_TOPBAR,
+            (screenWidth * 0.5f - 420.0f) * sbScale,
+            SP_BAR_Y * sbScale,
+            840.0f * sbScale,
+            (SP_BAR_BOTTOM - SP_BAR_Y) * sbScale
+        )) {
         SP_DrawBar(screenWidth * 0.5f);
+        cgi.HUD_End();
     }
     SP_DrawCard(screenWidth * 0.5f);
     cgi.R_SetColor(NULL);

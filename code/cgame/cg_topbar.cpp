@@ -25,6 +25,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 // often, the death messages keep the count between two answers.
 
 #include "cg_modern_ui.h"
+#include "../qcommon/hud_parts.h"
 
 #define TB_TOP       7.0f
 #define TB_HEIGHT    62.0f
@@ -331,6 +332,9 @@ void CG_DrawTopBar(void)
     center = cgs.glconfig.vidWidth / sbScale * 0.5f;
     width  = TB_Width(center * 2.0f);
     x      = center - width * 0.5f;
+    if (!cgi.HUD_Begin(HUD_TOPBAR, x * sbScale, TB_TOP * sbScale, width * sbScale, TB_HEIGHT * sbScale)) {
+        return;
+    }
 
     shader = cgi.R_RegisterShaderNoMip(SB_ART "barra-top");
     if (shader) {
@@ -383,5 +387,5 @@ void CG_DrawTopBar(void)
         TB_DrawPlayer(own, center - TB_OWN_WIDTH * 0.5f, TB_TOP + TB_HEIGHT + 3.0f, TB_OWN_WIDTH, TB_OWN_SIZE);
     }
 
-    cgi.R_SetColor(NULL);
+    cgi.HUD_End();
 }

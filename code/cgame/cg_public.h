@@ -442,6 +442,10 @@ functions exported to the main executable
         clientAnim_t *anim;
         stopWatch_t  *stopWatch;
 
+        // hudPart_t, see cl_hud.h
+        qboolean (*HUD_Begin)(int part, float x, float y, float w, float h);
+        void (*HUD_End)(void);
+
     } clientGameImport_t;
 
     /*

@@ -145,6 +145,7 @@ protected:
     float                 m_fadetime;
     float                 m_alpha;
     float                 m_local_alpha;
+    int                   m_hudPart; // hudPart_t, for what the player can move
     float                 m_motiontime;
     float                 m_fadeSequenceDelay;
     float                 m_fadeSequenceFadeIn;
@@ -333,6 +334,7 @@ public:
     class UIPoint2D    MouseEventToClientPoint(Event *ev);
     class UIRect2D     getClientFrame(void);
     void               setAlwaysOnBottom(bool b);
+    void                  setHudPart(int part) { m_hudPart = part; }
     void               setAlwaysOnTop(bool b);
     bool               getAlwaysOnBottom(void);
     bool               getAlwaysOnTop(void);

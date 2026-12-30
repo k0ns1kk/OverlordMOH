@@ -660,6 +660,7 @@ str UIReggedMaterial::GetName(void)
 
 UIWidget::UIWidget()
 {
+    m_hudPart = 0;
     VectorSet2D(m_vVirtualScale, 1, 1);
     m_parent = NULL;
     m_background_color.set(0.075f, 0.097f, 0.139f, 1.0f);
@@ -1911,6 +1912,11 @@ void UIWidget::Display(const UIRect2D& drawframe, float parent_alpha)
         Motion();
     }
 
+    if (m_hudPart
+        && !uii.Hud_Begin(m_hudPart, m_frame.pos.x, m_frame.pos.y, m_frame.size.width, m_frame.size.height)) {
+        return;
+    }
+
     m_local_alpha = m_alpha * parent_alpha;
     set2D();
 
@@ -1980,6 +1986,10 @@ void UIWidget::Display(const UIRect2D& drawframe, float parent_alpha)
     n = m_children.NumObjects();
     for (i = 1; i <= m_children.NumObjects(); i++) {
         m_children.ObjectAt(i)->Display(m_frame, m_local_alpha);
+    }
+
+    if (m_hudPart) {
+        uii.Hud_End();
     }
 }
 

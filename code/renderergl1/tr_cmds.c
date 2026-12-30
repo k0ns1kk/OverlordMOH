@@ -245,7 +245,7 @@ void	RE_SetColor( const float *rgba ) {
 	cmd->color[0] = rgba[0];
 	cmd->color[1] = rgba[1];
 	cmd->color[2] = rgba[2];
-	cmd->color[3] = rgba[3];
+	cmd->color[3] = rgba[3] * r_2DAlpha;
 }
 
 

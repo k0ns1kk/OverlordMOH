@@ -25,6 +25,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 #include "cg_local.h"
 #include "../qcommon/player_view.h"
+#include "../qcommon/hud_parts.h"
 
 /*
 ================
@@ -869,7 +870,8 @@ void CG_DrawPlayerTeam()
         handle = cgi.R_RegisterShader("textures/hud/axis");
     }
 
-    if (handle) {
+    // it goes with the health
+    if (handle && cgi.HUD_Begin(HUD_HEALTH, 0, 0, 0, 0)) {
         cgi.R_SetColor(NULL);
         cgi.R_DrawStretchPic(
             96.0 * cgs.uiHiResScale[0],
@@ -882,6 +884,7 @@ void CG_DrawPlayerTeam()
             1.0,
             handle
         );
+        cgi.HUD_End();
     }
 }
 

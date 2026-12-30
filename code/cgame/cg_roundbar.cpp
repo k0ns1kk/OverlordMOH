@@ -26,6 +26,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 // command, the death messages and the team stats.
 
 #include "cg_modern_ui.h"
+#include "../qcommon/hud_parts.h"
 
 #define RB_TOP         7.0f
 #define RB_HEIGHT      62.0f
@@ -460,6 +461,15 @@ void CG_DrawRoundBar(void)
     }
     SB_BeginDraw();
     center = cgs.glconfig.vidWidth / sbScale * 0.5f;
+    if (!cgi.HUD_Begin(
+            HUD_TOPBAR,
+            (center - RB_HALF_WIDTH) * sbScale,
+            RB_TOP * sbScale,
+            RB_HALF_WIDTH * 2.0f * sbScale,
+            RB_HEIGHT * sbScale
+        )) {
+        return;
+    }
 
     SB_Pic(SB_ART "barra-centro", center - 75.0f, RB_TOP, 150.0f, RB_HEIGHT, rbWhite);
     RB_DrawSide(TEAM_ALLIES, center);
@@ -487,7 +497,7 @@ void CG_DrawRoundBar(void)
         }
     }
 
-    cgi.R_SetColor(NULL);
+    cgi.HUD_End();
 }
 
 int RB_TeamScore(int side)

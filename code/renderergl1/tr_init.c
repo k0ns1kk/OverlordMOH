@@ -1953,6 +1953,7 @@ refexport_t *GetRefAPI ( int apiVersion, refimport_t *rimp ) {
 	re.AddBox = AddBox;
 	re.Set2DWindow = Set2DWindow;
 	re.Scissor = RE_Scissor;
+	re.Set2DTransform = Set2DTransform;
 	re.DrawLineLoop = DrawLineLoop;
 	re.DrawString = R_DrawString;
 	re.GetFontHeight = R_GetFontHeight;

@@ -39,7 +39,7 @@ void Draw_SetColor(const vec4_t rgba) {
 	backEnd.color2D[0] = (byte)(rgba[0] * tr.identityLightByte);
 	backEnd.color2D[1] = (byte)(rgba[1] * tr.identityLightByte);
 	backEnd.color2D[2] = (byte)(rgba[2] * tr.identityLightByte);
-	backEnd.color2D[3] = (byte)(rgba[3] * 255.0);
+	backEnd.color2D[3] = (byte)(rgba[3] * r_2DAlpha * 255.0);
 	qglColor4ubv(backEnd.color2D);
 #else
 	RE_SetColor(rgba);
@@ -429,6 +429,38 @@ void DrawLineLoop(const vec2_t* points, int count, int stipple_factor, int stipp
 	}
 }
 
+static float	r_2DScale = 1.0f;
+static float	r_2DOffset[2];
+float			r_2DAlpha = 1.0f;
+
+/*
+================
+Set2DTransform
+================
+*/
+void Set2DTransform(float scale, float x, float y, float alpha) {
+	r_2DScale = scale;
+	r_2DOffset[0] = x;
+	r_2DOffset[1] = y;
+	r_2DAlpha = alpha;
+}
+
+// Both ends are rounded, so that the neighbours keep touching each other
+static void Transform2DRect(int *x, int *y, int *w, int *h) {
+	int left, bottom;
+
+	if (r_2DScale == 1.0f && !r_2DOffset[0] && !r_2DOffset[1]) {
+		return;
+	}
+
+	left = (int)floor(*x * r_2DScale + r_2DOffset[0] + 0.5f);
+	bottom = (int)floor(*y * r_2DScale + r_2DOffset[1] + 0.5f);
+	*w = Q_max(0, (int)floor((*x + *w) * r_2DScale + r_2DOffset[0] + 0.5f) - left);
+	*h = Q_max(0, (int)floor((*y + *h) * r_2DScale + r_2DOffset[1] + 0.5f) - bottom);
+	*x = left;
+	*y = bottom;
+}
+
 /*
 ================
 Set2DWindow
@@ -436,6 +468,7 @@ Set2DWindow
 */
 void Set2DWindow(int x, int y, int w, int h, float left, float right, float bottom, float top, float n, float f) {
 	R_IssuePendingRenderCommands();
+	Transform2DRect(&x, &y, &w, &h);
 	qglViewport(x, y, w, h);
 	qglScissor(x, y, w, h);
 	qglMatrixMode(GL_PROJECTION);
@@ -471,5 +504,6 @@ RE_Scissor
 */
 void RE_Scissor(int x, int y, int width, int height) {
 	qglEnable(GL_SCISSOR_TEST);
+	Transform2DRect(&x, &y, &width, &height);
 	qglScissor(x, y, width, height);
 }

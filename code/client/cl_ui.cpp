@@ -35,6 +35,8 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "cl_uiservers.h"
 #include "cl_uiloading.h"
 #include "cl_uiselect.h"
+#include "cl_uihud.h"
+#include "cl_hud.h"
 #include "cl_uigamespy.h"
 
 #include <ctime>
@@ -173,7 +175,14 @@ static int      uiTopLayerBottom;
 
 static int UI_TopLayerBottom(void)
 {
-    return cge && clc.state == CA_ACTIVE ? cge->CG_TopLayerBottom() : 0;
+    return cge && clc.state == CA_ACTIVE && HUD_Get(HUD_TOPBAR).visible ? cge->CG_TopLayerBottom() : 0;
+}
+
+static void UI_SetHudPart(Menu *menu, int part)
+{
+    if (menu && menu->GetContainerWidget()) {
+        menu->GetContainerWidget()->setHudPart(part);
+    }
 }
 
 static bool UI_CgameReplacesHud(void)
@@ -2381,6 +2390,7 @@ void UI_Update(void)
         }
 
         if (hud_ammo) {
+            UI_SetHudPart(hud_ammo, HUD_AMMO);
             hud_ammo->ForceShow();
         }
 
@@ -3830,6 +3840,8 @@ void CL_FillUIImports(void)
     uii.Rend_Scissor           = re.Scissor;
     uii.Rend_Set2D             = re.Set2DWindow;
     uii.Rend_SetColor          = re.SetColor;
+    uii.Hud_Begin              = HUD_Begin;
+    uii.Hud_End                = HUD_End;
     uii.Rend_ImageExists       = re.ImageExists;
 
     uii.Cmd_Stuff                   = Cbuf_AddText;
@@ -4306,6 +4318,7 @@ void UI_CheckRestart(void)
             frame = getDefaultGMBoxRectangle();
 
             gmbox->Create(frame, UHudColor, UHudColor, 0);
+            gmbox->setHudPart(HUD_MESSAGES);
             gmbox->setAlwaysOnBottom(true);
             gmbox->setBorderStyle(border_none);
         }
@@ -4321,6 +4334,7 @@ void UI_CheckRestart(void)
         frame = getDefaultDMBoxRectangle();
 
         dmbox->Create(frame, UHudColor, UHudColor, 0);
+        dmbox->setHudPart(HUD_CHAT);
         dmbox->setAlwaysOnBottom(true);
         dmbox->setBorderStyle(border_outline);
     }
@@ -5064,6 +5078,9 @@ void UI_AddHud_f(void)
     if (hud) {
         if (!hudList.ObjectInList(hud)) {
             hudList.AddObject(hud);
+            if (!hud->m_name.icmp("hud_score") || !hud->m_name.icmp("hud_timelimit") || !hud->m_name.icmp("hud_fraglimit")) {
+                UI_SetHudPart(hud, HUD_SCORE);
+            }
         }
 
         hud->ShowMenu(NULL);
@@ -5194,6 +5211,7 @@ void CL_ShutdownUI(void)
     UI_ShutdownMainMenu();
     UI_ShutdownServers();
     UI_ShutdownSelect();
+    UI_ShutdownHudEditor();
     Cmd_RemoveCommand("loadmenu");
     Cmd_RemoveCommand("maplist");
     Cmd_RemoveCommand("dmmapselect");
@@ -5496,6 +5514,7 @@ void CL_InitializeUI(void)
     if (ui_gmbox->integer && !gmbox) {
         gmbox = new UIGMBox;
         gmbox->Create(getDefaultGMBoxRectangle(), UHudColor, UHudColor, 0.0);
+        gmbox->setHudPart(HUD_MESSAGES);
         gmbox->setAlwaysOnBottom(true);
         gmbox->setBorderStyle(border_none);
     }
@@ -5504,6 +5523,7 @@ void CL_InitializeUI(void)
     if (!dmbox) {
         dmbox = new UIDMBox;
         dmbox->Create(getDefaultDMBoxRectangle(), UHudColor, UHudColor, 0.0);
+        dmbox->setHudPart(HUD_CHAT);
         dmbox->setAlwaysOnBottom(true);
         dmbox->setBorderStyle(border_outline);
     }
@@ -5524,6 +5544,7 @@ void CL_InitializeUI(void)
     UI_CreateMainMenu();
     UI_CreateServers();
     UI_CreateSelect();
+    UI_CreateHudEditor();
     Cmd_AddCommand("ovl_mouse", Ovl_TestMouse_f);
     Cmd_AddCommand("ovl_escape", Ovl_TestEscape_f);
     Cmd_AddCommand("ovl_type", Ovl_TestType_f);
@@ -5543,6 +5564,10 @@ void CL_InitializeUI(void)
     hud_compass = menuManager.FindMenu("hud_compass");
     // find the boss health hud
     hud_boss = menuManager.FindMenu("hud_boss");
+    UI_SetHudPart(hud_weapons, HUD_WEAPONS);
+    UI_SetHudPart(hud_items, HUD_WEAPONS);
+    UI_SetHudPart(hud_health, HUD_HEALTH);
+    UI_SetHudPart(hud_compass, HUD_COMPASS);
     // find the stats screen
     missionLog = menuManager.FindMenu("StatsScreen");
     // find the connection menu

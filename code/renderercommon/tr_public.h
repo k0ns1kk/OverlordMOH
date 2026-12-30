@@ -125,6 +125,8 @@ typedef struct {
     void    (*SavePerformanceCounters)();
 
     void    (*Set2DWindow)(int x, int y, int w, int h, float left, float right, float bottom, float top, float n, float f);
+    // Scale, offset in pixels from the bottom left and opacity of the next windows. A renderer can lack it
+    void    (*Set2DTransform)(float scale, float x, float y, float alpha);
 	void	(*DrawStretchPic) ( float x, float y, float w, float h, 
 		float s1, float t1, float s2, float t2, qhandle_t hShader );	// 0 = white
 	void	(*DrawStretchPic2)(float x, float y, float w, float h, float s1, float t1, float s2, float t2, float sx, float sy, qhandle_t hShader);

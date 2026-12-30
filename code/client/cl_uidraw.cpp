@@ -173,6 +173,8 @@ void Ovl_Pic(const char *name, float x, float y, float w, float h, const vec4_t 
 static int testX, testY;
 static int testFrames = -1; // left with the button down, or -1 when the real mouse is used
 
+static qboolean testHeld;
+
 void Ovl_TestMouse_f(void)
 {
     if (!Cvar_VariableIntegerValue("developer") || Cmd_Argc() < 3) {
@@ -181,7 +183,9 @@ void Ovl_TestMouse_f(void)
 
     testX      = (int)(atof(Cmd_Argv(1)) * Ovl_Scale());
     testY      = (int)(atof(Cmd_Argv(2)) * Ovl_Scale());
-    testFrames = Cmd_Argc() > 3 ? 3 : 0;
+    // it stays down until the next one, to drag
+    testHeld   = Cmd_Argc() > 3 && !Q_stricmp(Cmd_Argv(3), "abajo");
+    testFrames = Cmd_Argc() > 3 && !testHeld ? 3 : 0;
 }
 
 void Ovl_TestMouse(void)
@@ -193,7 +197,7 @@ void Ovl_TestMouse(void)
     uid.mouseX     = testX;
     uid.mouseY     = testY;
     // It arrives before the button goes down
-    uid.mouseFlags = testFrames == 1 || testFrames == 2;
+    uid.mouseFlags = testHeld || testFrames == 1 || testFrames == 2;
     if (testFrames) {
         testFrames--;
     }
@@ -202,8 +206,11 @@ void Ovl_TestMouse(void)
 void Ovl_TestEscape_f(void)
 {
     if (Cvar_VariableIntegerValue("developer")) {
-        CL_KeyEvent(K_ESCAPE, qtrue, cls.realtime);
-        CL_KeyEvent(K_ESCAPE, qfalse, cls.realtime);
+        // or another key, by its number
+        const int key = Cmd_Argc() > 1 ? atoi(Cmd_Argv(1)) : K_ESCAPE;
+
+        CL_KeyEvent(key, qtrue, cls.realtime);
+        CL_KeyEvent(key, qfalse, cls.realtime);
     }
 }
 

@@ -77,6 +77,8 @@ typedef struct glconfig_t;*/
             int x, int y, int w, int h, float left, float right, float bottom, float top, float n, float f
         );
         void (*Rend_SetColor)(const vec4_t rgba);
+        qboolean (*Hud_Begin)(int part, float x, float y, float w, float h);
+        void (*Hud_End)(void);
         void (*Rend_Scissor)(int x, int y, int width, int height);
         void (*Rend_DrawPicStretched)(
             float x, float y, float w, float h, float s1, float t1, float s2, float t2, qhandle_t hShader

@@ -57,6 +57,7 @@ typedef enum {
     CONTROL_TEXTURES,
     CONTROL_APPLY,
     CONTROL_RESET,
+    CONTROL_HUD,
     CONTROL_CLOSE
 } controlType_t;
 
@@ -82,6 +83,7 @@ static const control_t controls[] = {
     {CONTROL_TEXTURES, "Texturas",        -1,                  710.0f},
     {CONTROL_APPLY,  "Aplicar texturas",  -1,                  750.0f},
     {CONTROL_RESET,  "Restablecer",       -1,                  794.0f},
+    {CONTROL_HUD,    "Ajustar HUD",       -1,                  794.0f},
     {CONTROL_CLOSE,  "Cerrar",            -1,                  794.0f},
 };
 
@@ -156,9 +158,11 @@ static UIRect2D Set_Area(const control_t *control)
     case CONTROL_APPLY:
         return UIRect2D(SET_VALUE_X, y - 17.0f, SET_VALUE_W - 3.0f, 34.0f);
     case CONTROL_RESET:
-        return UIRect2D(SET_X + SET_PADDING, y - 17.0f, 236.0f, 34.0f);
+        return UIRect2D(SET_X + SET_PADDING, y - 17.0f, 156.0f, 34.0f);
+    case CONTROL_HUD:
+        return UIRect2D(SET_X + SET_PADDING + 166.0f, y - 17.0f, 156.0f, 34.0f);
     case CONTROL_CLOSE:
-        return UIRect2D(SET_X + SET_WIDTH - SET_PADDING - 236.0f, y - 17.0f, 236.0f, 34.0f);
+        return UIRect2D(SET_X + SET_WIDTH - SET_PADDING - 156.0f, y - 17.0f, 156.0f, 34.0f);
     case CONTROL_CHECK:
         return UIRect2D(SET_X + SET_PADDING, y - 17.0f, SET_WIDTH - 2.0f * SET_PADDING, 34.0f);
     default:
@@ -271,6 +275,8 @@ void UISettingsPanel::Released(Event *ev)
         Set_Put(SETTING_FOV, VIEW_FOV_MIN);
     } else if (controls[held].type == CONTROL_APPLY) {
         Cbuf_AddText(va("popmenu 0\nset r_hdTextures %i\nvid_restart\n", m_textures));
+    } else if (controls[held].type == CONTROL_HUD) {
+        Cbuf_AddText("popmenu 0\najustar_hud\n");
     } else if (controls[held].type == CONTROL_CLOSE) {
         Cbuf_AddText("popmenu 0\n");
     }
@@ -329,7 +335,8 @@ void UISettingsPanel::Draw(void)
             continue;
         }
 
-        if (control->type == CONTROL_RESET || control->type == CONTROL_APPLY || control->type == CONTROL_CLOSE) {
+        if (control->type == CONTROL_RESET || control->type == CONTROL_APPLY || control->type == CONTROL_HUD
+            || control->type == CONTROL_CLOSE) {
             const UIRect2D area = Set_Area(control);
 
             Ovl_Frame(
