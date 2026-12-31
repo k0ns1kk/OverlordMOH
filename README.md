@@ -1,109 +1,39 @@
-# OpenMoHAA
+# OverlordMOH
 
-[![Build](https://github.com/openmoh/openmohaa/actions/workflows/branches-build.yml/badge.svg?branch=main)](https://github.com/openmoh/openmohaa/actions/workflows/branches-build.yml) [![Release](https://img.shields.io/github/v/release/openmoh/openmohaa)](https://github.com/openmoh/openmohaa/releases) [![Downloads](https://img.shields.io/github/downloads/openmoh/openmohaa/total)](https://github.com/openmoh/openmohaa/releases)
+Cliente para Medal of Honor: Allied Assault, hecho sobre [OpenMoHAA](https://github.com/openmoh/openmohaa) 0.82.1. Entra a los servidores MOHAA 1.11 de la comunidad. Todavía no entra a los servidores protegidos por Overlord.
 
-![License](https://img.shields.io/github/license/openmoh/openmohaa) ![Commits](https://img.shields.io/github/commit-activity/t/openmoh/openmohaa)
+Necesitas tener el juego original: este repositorio no incluye ningún archivo de Medal of Honor.
 
-![Discord](https://img.shields.io/discord/596049712579215361?logo=discord&logoColor=white&color=5865F2)
+## Qué agrega
 
-![logo](misc/openmohaa-text-sm.png)
+- Menú principal, navegador de servidores y selección de equipo nuevos.
+- Marcador, barra de rondas, minimapa, avisos y pantalla de fin de partida.
+- HUD que se puede mover y ajustar, con perfiles guardados (F8).
+- Vista de espectador en primera persona.
+- Texturas HD y 4K, que el juego genera a partir de las suyas.
+- Cuenta de Overlord opcional, que se acepta en el navegador.
 
-## What is OpenMoHAA?
+## Compilar en Windows
 
-OpenMoHAA is an open-source project aimed at preserving and enhancing **Medal of Honor: Allied Assault** (including Spearhead and Breakthrough expansions) by providing more features and bugfixes, across modern platforms and architectures.
+Con Visual Studio 2022 y sus herramientas de C++ y CMake:
 
-Powered by [ioquake3](https://github.com/ioquake/ioq3) and the [F.A.K.K SDK](https://code.idtech.space/ritual/fakk2-sdk), OpenMoHAA provides:
-- Full compatibility with the original game: assets, scripts and multiplayer
-- Better support for modern systems
-- Cross-platform support (Linux, Windows, macOS)
-- Support for both single-player and multiplayer modes
-- Includes all fixes from Spearhead 2.15 and Breakthrough 2.40b
-- More fixes and features, such as bots and a ban system
+    compilar.bat
 
-*OpenMoHAA is an independent project and is not affiliated with or endorsed by Electronic Arts.*
+Deja `openmohaa.exe`, `cgame.dll` y `game.dll` dentro de `compilacion`. Junto a ellos van:
 
-## Getting started
+- `SDL2.dll`, de `code/thirdparty/libs/win64`.
+- `OpenAL64.dll`, que es `soft_oal.dll` de [OpenAL Soft 1.24.3](https://github.com/kcat/openal-soft/releases/tag/1.24.3) con otro nombre.
 
-- 📦 [Installing OpenMoHAA](docs/markdown/01-intro/01-installation.md)
-- ▶️ [How to play: Launching the game, expansions & file locations](docs/markdown/02-running/01-running.md)
-- ❓ [FAQ & Troubleshooting](docs/markdown/02-running/03-faq.md)
-- 🌐 [Setting up a game server](docs/markdown/02-running/02-running-server.md)
+Para usar los archivos de tu juego sin copiarlos:
 
-## Reporting Issues
+    openmohaa.exe +set fs_basepath "C:\ruta\de\MOHAA" +set fs_homepath "C:\ruta\para\tus\ajustes"
 
-> [!NOTE]
-> OpenMoHAA hasn't hit version 1.0.0 yet. Think of it like a beta build from the golden age of LAN parties. Features are being added, bugs are getting squashed, and more things are being tweaked. Things might change, break, or get even better over time.
-> 
-> If that sounds like your kind of mission, gear up, frag some bots, and help level up OpenMoHAA!
+Las imágenes y letras de la interfaz se dibujan en `interfaz/recursos.html`. Si cambias ese archivo, ejecuta `cargo run` en `interfaz/generador` (usa Google Chrome) y vuelve a compilar.
 
-If you encounter a bug or a problem, you can do one of the following:
-- Submit an [issue](https://github.com/openmoh/openmohaa/issues) on GitHub (use the template).
-- Join the [OpenMoHAA Discord](https://discord.gg/NYtH58R) for a quick help.
+## Licencia
 
-## Additional documentation
+GPL versión 2, igual que OpenMoHAA: ver [COPYING.txt](COPYING.txt). El historial de este repositorio muestra qué se cambió y cuándo. Las bibliotecas de `code/thirdparty` conservan sus propias licencias.
 
-- 📖 [Documentation](https://openmoh.github.io/openmohaa)
-- ⚙️ [Game settings & configuration](docs/markdown/03-configuration/01-configuration.md)
-- 📝 [Code & Scripting reference](docs/markdown/04-coding/02-coding.md)
-- 📜 [Contributing guidelines](docs/markdown/05-contributing/01-guidelines.md)
+El texto original de OpenMoHAA está en [README-OpenMoHAA.md](README-OpenMoHAA.md).
 
-## Current state
-
-- 🧰 [Feature list](docs/markdown/01-intro/04-features.md)
-
-### Single-player
-
-The entire single-player campaign should work (Allied Assault, Spearhead and Breakthrough). If you encounter any bug, please create a new [GitHub issue](https://github.com/openmoh/openmohaa/issues) describing them.
-
-### Multiplayer
-
-- Almost fully stable
-- All official game modes are supported, including those from Spearhead and Breakthrough:
-  - Free-For-All
-  - Team-Deathmatch
-  - Round-based match
-  - Objective match
-  - Tug-of-War (Spearhead)
-  - Liberation (Breakthrough)
-- Popular mods like **Freeze-Tag** are supported
-- Built-in bots for offline practice and for testing
-  - 🔧 [Setting up bots](docs/markdown/02-running/01-running.md#Playing-with-bots)
-
-You can host your own [OpenMoHAA server](docs/markdown/02-running/02-running-server.md#) or join others using OpenMoHAA.
-
-## Screenshots
-
-|                                                                                   |                                                                            |
-|-----------------------------------------------------------------------------------|----------------------------------------------------------------------------|
-| ![](docs/assets/images/v0.60.0-x86_64/mohdm1_1.png)                                      | ![](docs/assets/images/v0.60.0-x86_64/training_1.png)                               |
-| ![](docs/assets/images/v0.60.0-x86_64/flughafen_1.png)                                   | ![](docs/assets/images/v0.60.0-x86_64/flughafen_2.png)                            |
-| ![](docs/assets/images/v0.60.0-x86_64/mohdm2_1.png "Playing Freeze-Tag mode with bots")  | ![](docs/assets/images/v0.60.0-x86_64/training_3.png "Single-Player training")    |
-
-*More screenshots [here](docs/assets/images)*
-
-## Development & Compiling
-
-- 💻 [Building from source](docs/markdown/04-coding/01-compiling.md)
-
-## Third party librairies
-
-The following third party tools and libraries are used by the project
-
-- [Flex](https://github.com/westes/flex)
-- [Bison](https://savannah.gnu.org/projects/bison/)
-- [SDL](http://www.libsdl.org/)
-- [OpenAL](https://www.openal.org/)
-- [LibMAD](http://www.underbit.com/products/mad/)
-- [cURL](https://curl.se/)
-- [Libogg](https://github.com/gcp/libogg)
-- [Libvorbis](https://xiph.org/vorbis/)
-- [Libopus](https://opus-codec.org/)
-
-## Resources
-
-- 🔗 [GitHub Repository](https://github.com/openmoh/openmohaa/)
-- 🌐 [MOHAAAA Amalgamated Allied Assault Alliance](https://mohaaaa.co.uk/AAAAMOHAA/index.php)
-- 🕹️ [333networks](https://333networks.com/)
-- 📂 [ModDB](https://www.moddb.com/games/medal-of-honor-allied-assault)
-- 📂 [GameBanana](https://gamebanana.com/games/720)
-- 💬 [Join us on Discord](https://discord.gg/NYtH58R)
+Medal of Honor es una marca de Electronic Arts. Este proyecto no está afiliado a Electronic Arts ni a OpenMoHAA.

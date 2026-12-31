@@ -48,4 +48,11 @@ profile
 .vs
 code_unfinished/*
 thirdparties/
-code/parser/generated/*
+
+# OverlordMOH
+/compilacion
+/interfaz/generador/target
+*.pem
+*.der
+*.key
+.env
